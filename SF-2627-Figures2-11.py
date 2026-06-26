@@ -1,0 +1,141 @@
+import numpy as np
+M1D = np.array([5.0, 10.0, 15.0]) # masses of PBHs
+a_star = 0.5 # angular momentum of PBH
+
+
+def calculate_Z_1(a_star):
+    Z_1 = 1 + (1 - (a_star**2))**(1/3) * ((1 + a_star)**(1/3) + (1 - a_star)**(1/3))
+    return Z_1
+Z_1 = calculate_Z_1(a_star)
+print(Z_1)
+
+def calculate_Z_2(a_star, Z_1):
+    Z_2 = np.sqrt((3*a_star**2) + Z_1**2)
+    return Z_2
+Z_2 = calculate_Z_2(a_star, Z_1)
+print(Z_2)
+
+def calculate_r_isco(M1D, Z_1, Z_2):
+    r_isco = M1D * (3 + Z_2 - np.sqrt((3 - Z_1)*(3 + Z_1 + 2*Z_2)))
+    return r_isco
+r_isco = calculate_r_isco(M1D, Z_1, Z_2)
+print(r_isco)
+
+def calculate_x_0(M1D, r_isco):
+    x_0 = np.sqrt(r_isco/M1D)
+    return x_0
+x_0 = calculate_x_0(M1D, r_isco)
+print(x_0)
+
+# 2D array of the radii of the PBHs
+x2D = np.geomspace(x_0 + 0.001, 10.0, num=500)
+
+# 2D array combining M1D and x2D
+M2D = np.broadcast_to(M1D, x2D.shape)
+# figure 3
+
+def calculate_A_x(x2D, a_star):
+    A_x = 1 + (a_star**2/x2D**4) + (2*a_star**2/x2D**6)
+    return A_x
+A_x = calculate_A_x(x2D, a_star)
+print(A_x)
+
+# figure 4
+
+def calculate_B_x(x2D, a_star):
+    B_x = 1 + (a_star/x2D**3)
+    return B_x
+B_x = calculate_B_x(x2D, a_star)
+print(B_x)
+
+# figure 5
+
+def calculate_C_x(x2D, a_star):
+    C_x = 1 - (3/x2D**2) + (2*a_star/x2D**3)
+    return C_x
+C_x = calculate_C_x(x2D, a_star)
+print(C_x)
+
+# figure 6
+
+def calculate_D_x(x2D, a_star):
+    D_x = 1 - (2/x2D**2) + (a_star**2/x2D**4)
+    return D_x
+D_x = calculate_D_x(x2D, a_star)
+print(D_x)
+
+# figure 7
+
+def calculate_E_x(x2D, a_star):
+    E_x = 1 + (4*a_star**2/x2D**4) - (4*a_star**2/x2D**6) + (3*a_star**4/x2D**8)
+    return E_x
+E_x = calculate_E_x(x2D, a_star)
+print(E_x)
+
+# figure 8
+
+def calculate_F_x(x2D, a_star):
+    F_x = 1 - (2*a_star/x2D**3) + (a_star**2/x2D**4)
+    return F_x
+F_x = calculate_F_x(x2D, a_star)
+print(F_x)
+
+# figure 9
+
+def calculate_G_x(x2D, a_star):
+    G_x = 1 - (2/x2D**2) + (a_star/x2D**3)
+    return G_x
+G_x = calculate_G_x(x2D, a_star)
+print(G_x)
+
+# figure 10
+
+def calculate_x_1(a_star):
+    x_1 = 2 * np.cos((1/3)*np.arccos(a_star) - (np.pi/3))
+    return x_1
+x_1 = calculate_x_1(a_star)
+print(x_1)
+
+def calculate_x_2(a_star):
+    x_2 = 2 * np.cos((1/3)*np.arccos(a_star) + (np.pi/3))
+    return x_2
+x_2 = calculate_x_2(a_star)
+print(x_2)
+
+def calculate_x_3(a_star):
+    x_3 = -2 * np.cos((1/3)*np.arccos(a_star))
+    return x_3
+x_3 = calculate_x_3(a_star)
+print(x_3)
+
+#figure 11
+
+def calculate_f(M2D, x2D, x_1, x_2, x_3, x_0, a_star):
+  
+  # first term outside brackets
+
+  out = (3/(2*M2D)) * (1/(x2D**2*(x2D**3-3*x2D+2*a_star)))
+
+  # half of the inside of the brackets (including the phis)
+
+  in_half = (x2D - x_0 - (3/2)*a_star*(np.log(x2D/x_0)))
+
+  # Psi_1
+
+  Psi_1 = ((3*(x_1 - a_star)**2)/(x_1*(x_1 - x_2)*(x_1 - x_3)))
+
+  # Psi_2
+
+  Psi_2 = ((3*(x_2 - a_star)**2)/(x_2*(x_2 - x_1)*(x_2 - x_3)))
+
+  # Psi_3
+
+  Psi_3 = (3*(x_3-a_star)**2)/(x_3*(x_3 - x_1)*(x_3 - x_2))
+
+  f = out * (in_half 
+              - Psi_1*np.log((x2D-x_1)/(x_0-x_1))
+              - Psi_2*np.log((x2D-x_2)/(x_0-x_2)) 
+              - Psi_3*np.log((x2D-x_3)/(x_0-x_3)))
+  return f
+f = calculate_f(M2D, x2D, x_1, x_2, x_3, x_0, a_star)
+print(f)
