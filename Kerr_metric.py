@@ -1,34 +1,10 @@
 import numpy as np
 # kerr metric in boyer-lindquist geometry
-r = 10.0 # radius of PBH
-M1D = np.array([5.0, 10.0, 15.0]) # masses of PBHs
-a_star = 0.5 # angular momentum of PBH
-θ = np.pi/2 # angle in radians (boyer-lindquist coordinates)
+from Params import M1D, a_star
+theta = np.pi/2 # angle in radians (boyer-lindquist coordinates)
 
-# delta
 
-def calculate_delta(r, M1D, a_star):
-    delta = r**2 - 2*M1D*r + a_star**2
-    return delta
-delta = calculate_delta(r, M1D, a_star)
-print(delta)
-
-# sigma
-
-def calculate_sigma(r, M1D, a_star, θ):
-    sigma = r**2 + a_star**2*np.cos(θ)**2
-    return sigma
-sigma = calculate_sigma(r, M1D, a_star, θ)
-print(sigma)
-
-# A
-
-def calculate_A(r, M1D, a_star, θ, delta):
-    A = ((r**2 + a_star**2)**2 - a_star**2*delta*np.sin(θ)**2)
-    return A
-A = calculate_A(r, M1D, a_star, θ, delta)
-print(A)
-
+# quantities used by r_isco, the innermost stable circular orbit, which is the smallest radius at which a particle can orbit a black hole without falling in. It is a function of the dimensionless angular momentum and is used to calculate the radius of the innermost stable circular orbit.
 def calculate_Z_1(a_star):
     Z_1 = 1 + (1 - (a_star**2))**(1/3) * ((1 + a_star)**(1/3) + (1 - a_star)**(1/3))
     return Z_1
@@ -40,6 +16,8 @@ def calculate_Z_2(a_star, Z_1):
     return Z_2
 Z_2 = calculate_Z_2(a_star, Z_1)
 print(Z_2)
+
+# Innermost Stable Circular Orbit (ISCO) radius
 
 def calculate_r_isco(M1D, Z_1, Z_2):
     r_isco = M1D * (3 + Z_2 - np.sqrt((3 - Z_1)*(3 + Z_1 + 2*Z_2)))
@@ -58,6 +36,39 @@ x2D = np.geomspace(x_0 + 0.001, 10.0, num=500)
 
 # 2D array combining M1D and x2D
 M2D = np.broadcast_to(M1D, x2D.shape)
+
+# x
+
+def calculate_r(x2D, M2D):
+    r = x2D**2*(M2D)
+    return r
+r = calculate_r(x2D, M2D)
+print(r)
+
+# Kerr metric
+
+def calculate_delta(r, M1D, a_star):
+    delta = r**2 - 2*M1D*r + a_star**2
+    return delta
+delta = calculate_delta(r, M1D, a_star)
+print(delta)
+
+# sigma
+
+def calculate_sigma(r, M1D, a_star, theta):
+    sigma = r**2 + a_star**2*np.cos(theta)**2
+    return sigma
+sigma = calculate_sigma(r, M1D, a_star, theta)
+print(sigma)
+
+# A
+
+def calculate_A(r, M1D, a_star, theta, delta):
+    A = ((r**2 + a_star**2)**2 - a_star**2*delta*np.sin(theta)**2)
+    return A
+A = calculate_A(r, M1D, a_star, theta, delta)
+print(A)
+
 # figure 3
 
 def calculate_A_x(x2D, a_star):

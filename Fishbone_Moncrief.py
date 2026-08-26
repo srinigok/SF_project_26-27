@@ -1,15 +1,26 @@
 import numpy as np
-M1D = np.array([5.0, 10.0, 15.0]) # masses of PBHs
-a_star = 0.5 # angular momentum of PBH
+from Params import a_star
+from Kerr_metric import sigma, r, theta, delta, A, M2D
 
-# Dimensionless constants
-# x = sqrt(r/M) and means the dimensionless radius
-# a_star = a/M and means the dimensionless angular momentum, can range from -1 to 1.
-# r = M*x**2: the radius in units of mass is defined as the product of mass and the dimensionless radius, all squared.
-# a = M*a_star: The angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
 
-def Fishbone_Moncreief(a_star):
-    Fishbone_Moncreief = 1*2
-    return Fishbone_Moncreief
-Fishbone_Moncreief = Fishbone_Moncreief(a_star)
-print(Fishbone_Moncreief)
+a = M2D*a_star # the angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
+
+l = 3.8
+
+r_in = 6.0 * M2D
+
+def calculate_ln_h(a_star, M2D, r, theta, delta, sigma, a, l):
+    ln_h = (
+    1/2*np.log((1 + np.sqrt((1 + 4*l**2*sigma**2*delta)/((A*np.sin(theta))**2)))/(sigma*delta/A))
+    - (1/2 * np.sqrt(1 + (4*l**2*sigma**2*delta)/(A*np.sin(theta))**2))
+    - (2*a*M2D*r*l)/(A)
+    - 1/2 * np.log(
+      (1 + np.sqrt(1 + 4*l**2*r_in**2*(r_in**2 - 2*M2D*r_in + a**2)/(r_in**3 + r_in*a**2+2*M2D*a**2)**2))/
+      ((r_in*(r_in**2 - 2*M2D*r_in + a**2))/(r_in**3 + r_in*a**2 + 2*M2D*a**2))
+    )
+    + 1/2*np.sqrt(1+(4*l**2*r_in**2*(r_in**2 - 2*M2D*r_in + a**2))/(r_in**3 + r_in*a**2 + 2*M2D*a**2)**2)
+    + l*((2*a*M2D)/(r_in**3 + r_in*a**2 + 2*M2D*a**2))
+    )
+    return ln_h
+ln_h = calculate_ln_h(a_star, M2D, r, theta, delta, sigma, a, l)
+print(ln_h)
