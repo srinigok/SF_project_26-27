@@ -1,1 +1,0 @@
-from Kerr_metric import sigma
