@@ -28,12 +28,13 @@ M3D, x3D, a_star_3D = np.meshgrid(M1D, x1D, a_star, indexing='ij')
 a_phys_3D = a_star_3D * M3D # the angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
 l = 3.9 # the specific angular momentum of the accreting matter, measuring the amount of matter that falls into the accretion disc vs that which does not.
 n_rel = 3.0 # The polytropic index of the assumed pure hydrogen-ion plasma, which can be used to relate the enthalpy to the electron density and pressure gradients. 
-            # Results in a polytropic equation of state factor Gamma to equal 4/3, indicating a high-energy relativistic plasma.
-K = 1.0 # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter.
 m_p = 1.67262192e-24 # the mass of a proton in grams, which is used to convert the general density of the enthalpy to the electron density in the assumed pure hydrogen-ion plasma.
-Gamma = 4/3 # the polytropic equation of state factor, which is used to relate the enthalpy to the electron density and pressure gradients in the assumed pure hydrogen-ion plasma. 
+Gamma = 5/3 # the polytropic equation of state factor, which is used to relate the enthalpy to the electron density and pressure gradients in the assumed pure hydrogen-ion plasma. 
 theta = np.pi/2 # angle in radians (boyer-lindquist coordinates)
-k_B = 1.3806e-16
+k_B = 1.3806e-16 # Boltzmann's constant
+K = 1e-3 # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter. Set high to facilitate the temperature of the accretion disc.
+c = 2.9979e10 # speed of light
+
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Running functions
 Z_1 = calculate_Z_1(a_star_3D)
@@ -53,14 +54,21 @@ f = calculate_f(M3D, x3D_out, x_1, x_2, x_3, x_0, a_star_3D)
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
 def calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A,  l):
+    first_term_sqrt = ((1 + 4*l**2*sigma**2*delta)/((A*np.sin(theta))**2))
+    first_term_sqrt_safe = np.where(first_term_sqrt>0, first_term_sqrt, 0)
+    first_term_denominator = (sigma*delta)/A
+    first_term_denominator_safe = np.where(first_term_denominator>0, first_term_denominator, 1)
     first_term = (1/2)*np.log(
-            (1 + np.sqrt((1 + 4*l**2*sigma**2*delta)/((A*np.sin(theta))**2)))/
-            ((sigma*delta)/A)
+            (1 + np.sqrt(first_term_sqrt_safe))/
+            first_term_denominator_safe
         )
-    second_term = (1/2)*np.sqrt(1 +
+    
+    second_term_sqrt = (1 +
                               (4*l**2*sigma**2*delta)/
                               ((A*np.sin(theta))**2)
                               )
+    second_term_sqrt_safe = np.where(second_term_sqrt>=0, second_term_sqrt, 0)
+    second_term = (1/2)*np.sqrt(second_term_sqrt_safe)
     
     third_term = ((2*a_phys_3D*M3D*r*l)/(A))
     fourth_term = (1/2)*np.log((1 + np.sqrt(1 + 4*l**2*r_isco**2*((r_isco**2 - 2*M3D*r_isco + a_phys_3D**2)/((r_isco**3 + r_isco*a_phys_3D**2+2*M3D*a_phys_3D**2)**2))))/
@@ -71,41 +79,54 @@ def calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A,  l):
 
     ln_h = (first_term - second_term - third_term - fourth_term + fifth_term + sixth_term)
     return ln_h
-
 def calculate_T_r(x3D):
     T_r = 30.0 - ((x3D - 1.0)/9.0)*25.0
     return T_r
+def calculate_h(ln_h):
+    h = np.exp(ln_h)
+    return h
+def calculate_h_density(h, n_rel, K):
+    h_density = np.where(h > 1.0, ((h - 1.0)/((1 + n_rel)*K))**n_rel, 0.0)
+    return h_density
+def calculate_e_n(h_density, m_p):
+    e_n = h_density/m_p
+    return e_n
+def calculate_e_p(h, h_density, T_r, c):
+    e_p = ((h-1.0)*h_density*c**2)/(4.0*(1.0 + T_r))
+    return e_p
+def calculate_e_T(e_n_safe, e_p, k_B):
+    e_T = e_p/(e_n_safe*k_B)
+    return e_T
 #------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Running the functions/where to import from:
+# Running the functions/where to import from (edited out to avoid additional calculations):
 
-# Enthalpy calculation- used to solve for the electron density and pressure gradients.
+# Enthalpy and gradient calculations.
+
+# logarithmic and specific enthalpy.
 ln_h = calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A, l)
+h = calculate_h(ln_h)
 
+# Density of the enthalpy gas.
+h_density = calculate_h_density(h, n_rel, K)
 
-#--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Assuming pure hydrogen-ion plasma, the enthalpy is related to the electron density and pressure gradients by the following equations:
-
-# Creating the real specific enthalpy by exponentiating the natural log of h.
-h = np.exp(ln_h) 
-
-# The density of the enthalpy, which is used to calculate specific electron density and pressure gradients.
-h_density = np.where(h > 1, (h - 1)/((1 + n_rel)*K), 0.0) 
-
-# The varying temperature ratios of the plasma, which ranges from 5 to 30 keV from the inside to the outside of the accretion disc, respectively.
+# Temperature ratio- used to calculate the electron pressure.
 T_r = calculate_T_r(x3D) 
 
-# The electron number density and pressure gradients, which are calculated from the enthalpy density and proton mass/temperature ratios of the plasma, respectively.
-e_n = h_density/m_p
-e_p = (K * (h_density**Gamma))/(1+T_r)
+# electron number density.
+e_n = calculate_e_n(h_density, m_p)
+e_n_safe = np.where(e_n > 0.0, e_n, 1.0) # to avoid division by zero in the calculation of e_T
 
-# The gradients of the electron number and pressure gradients, which are needed to calculate both the seed magnetic field and the electron temperature gradients.
-grad_e_n = np.gradient(e_n)
-grad_e_p = np.gradient(e_p)
+# electron pressure.
+e_p = calculate_e_p(h, h_density, T_r, c)
+e_T = calculate_e_T(e_n_safe, e_p, k_B)
 
-# Electron temperature, found by dividing the electron pressure by the electron number density and the Boltzmann constant (which equals 1 when using natural units).
-e_T = np.where(e_n > 0.0, e_p/(e_n*k_B), 0.0)
-
-# The gradient of the electron temperature, which is needed to calculate the seed magnetic field.
-grad_e_T = np.gradient(e_T)
-
-
+# results = {
+#     "ln_h": ln_h,
+#     "h": h,
+#     "h_density": h_density,
+#     "T_r": T_r,
+#     "e_n": e_n,
+#     "e_p": e_p,
+#     "e_T": e_T,
+# }
+# print(results)
