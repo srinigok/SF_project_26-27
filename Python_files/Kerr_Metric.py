@@ -39,47 +39,6 @@ def calculate_sigma(r, M3D, a_phys_3D, theta):
 def calculate_A(r, M3D, a_phys_3D, theta, delta):
     A = ((r**2 + a_phys_3D**2)**2 - a_phys_3D**2*delta*np.sin(theta)**2)
     return A
-def calculate_A_x(x3D, a_star_3D):
-    A_x = 1 + (a_star_3D**2/x3D**4) + (2*a_star_3D**2/x3D**6)
-    return A_x
-def calculate_B_x(x3D, a_star_3D):
-    B_x = 1 + (a_star_3D/x3D**3)
-    return B_x
-def calculate_C_x(x3D, a_star_3D):
-    C_x = 1 - (3/x3D**2) + (2*a_star_3D/x3D**3)
-    return C_x
-def calculate_D_x(x3D, a_star_3D):
-    D_x = 1 - (2/x3D**2) + (a_star_3D**2/x3D**4)
-    return D_x
-def calculate_E_x(x3D, a_star_3D):
-    E_x = 1 + (4*a_star_3D**2/x3D**4) - (4*a_star_3D**2/x3D**6) + (3*a_star_3D**4/x3D**8)
-    return E_x
-def calculate_F_x(x3D, a_star_3D):
-    F_x = 1 - (2*a_star_3D/x3D**3) + (a_star_3D**2/x3D**4)
-    return F_x
-def calculate_G_x(x3D, a_star_3D):
-    G_x = 1 - (2/x3D**2) + (a_star_3D/x3D**3)
-    return G_x
-def calculate_x_1(a_star_3D):
-    x_1 = 2 * np.cos((1/3)*np.arccos(a_star_3D) - (np.pi/3))
-    return x_1
-def calculate_x_2(a_star_3D):
-    x_2 = 2 * np.cos((1/3)*np.arccos(a_star_3D) + (np.pi/3))
-    return x_2
-def calculate_x_3(a_star_3D):
-    x_3 = -2 * np.cos((1/3)*np.arccos(a_star_3D))
-    return x_3
-def calculate_f(M3D, x3D, x_1, x_2, x_3, x_0, a_star_3D):
-  out = (3/(2*M3D)) * (1/(x3D**2*(x3D**3-3*x3D+2*a_star_3D)))
-  in_half = (x3D - x_0 - (3/2)*a_star_3D*(np.log(x3D/x_0)))
-  Psi_1 = ((3*(x_1 - a_star_3D)**2)/(x_1*(x_1 - x_2)*(x_1 - x_3)))
-  Psi_2 = ((3*(x_2 - a_star_3D)**2)/(x_2*(x_2 - x_1)*(x_2 - x_3)))
-  Psi_3 = (3*(x_3-a_star_3D)**2)/(x_3*(x_3 - x_1)*(x_3 - x_2))
-  f = out * (in_half 
-              - Psi_1*np.log((x3D-x_1)/(x_0-x_1))
-              - Psi_2*np.log((x3D-x_2)/(x_0-x_2)) 
-              - Psi_3*np.log((x3D-x_3)/(x_0-x_3)))
-  return f
 def calculate_g_tt(M3D, r, sigma):
     g_tt = -1*(1-(2*M3D*r)/(sigma))
     return g_tt
@@ -117,26 +76,6 @@ def calculate_g_tphi(M3D, a_phys_3D, r, theta, sigma):
 # delta = calculate_delta(r, M3D, a_phys_3D)
 # sigma = calculate_sigma(r, M3D, a_phys_3D, theta)
 # A = calculate_A(r, M3D, a_phys_3D, theta, delta)
-
-# The relativistic correction factors- used to correct for the effects of general relativity on the accretion disk.
-# A_x = calculate_A_x(x3D, a_star_3D)
-# B_x = calculate_B_x(x3D, a_star_3D)
-# C_x = calculate_C_x(x3D, a_star_3D)
-# D_x = calculate_D_x(x3D, a_star_3D)
-# E_x = calculate_E_x(x3D, a_star_3D)
-# F_x = calculate_F_x(x3D, a_star_3D)
-# G_x = calculate_G_x(x3D, a_star_3D)
-
-# Solutions to the cubic derived from the Kerr metric- used to help solve the relativistic correction factor summation function f.
-# x_1 = calculate_x_1(a_star_3D)
-# x_2 = calculate_x_2(a_star_3D)
-# x_3 = calculate_x_3(a_star_3D)
-
-# Set values of x3D that are less than x_0 to NaN. Values inside the ISCO are invalidated and not calculated.
-# x3D_out = np.where(x3D > x_0, x3D, np.nan) 
-
-# The relativistic correction factor summation function f- used to correct for the effects of general relativity on the accretion disk.
-# f = calculate_f(M3D, x3D_out, x_1, x_2, x_3, x_0, a_star_3D)
 
 # The gravitational components of the Kerr metric:
 
