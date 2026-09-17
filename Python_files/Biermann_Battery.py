@@ -17,7 +17,7 @@
 import numpy as np
 # kerr metric in boyer-lindquist geometry
 from Params import M1D, a_star, x1D
-from Kerr_metric import (
+from Kerr_Metric import (
 calculate_Z_1,
 calculate_Z_2,
 calculate_r_isco, 
@@ -251,7 +251,7 @@ for i, M_C_grams in enumerate(M1D):
 
 # Saving the results to a .npz file for later use and data storage.
 
-np.savez('Seed_mag_field,npz',
+np.savez('Seed_mag_field.npz',
          B_field = B_field,
          r_physc = r_physc,
          theta_physc = theta_physc,

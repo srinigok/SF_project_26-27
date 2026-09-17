@@ -3,7 +3,7 @@
 import numpy as np
 # kerr metric in boyer-lindquist geometry
 from Params import M1D, a_star, x1D
-from Kerr_metric import (
+from Kerr_Metric import (
 calculate_Z_1,
 calculate_Z_2,
 calculate_r_isco, 
@@ -12,10 +12,6 @@ calculate_r,
 calculate_delta,
 calculate_sigma,
 calculate_A,
-calculate_x_1,
-calculate_x_2,
-calculate_x_3,
-calculate_f,
 
 
 )
@@ -45,11 +41,7 @@ r = calculate_r(x3D, M3D)
 delta = calculate_delta(r, M3D, a_phys_3D)
 sigma = calculate_sigma(r, M3D, a_phys_3D, theta)
 A = calculate_A(r, M3D, a_phys_3D, theta, delta)
-x_1 = calculate_x_1(a_star_3D)
-x_2 = calculate_x_2(a_star_3D)
-x_3 = calculate_x_3(a_star_3D)
 x3D_out = np.where(x3D > x_0, x3D, np.nan) 
-f = calculate_f(M3D, x3D_out, x_1, x_2, x_3, x_0, a_star_3D)
 
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
