@@ -79,11 +79,13 @@ e_phihat = np.array([0,0,1]) # the unit vector in the azimuthal direction in boy
 omega = -1*beta_phi # variable used in Khanna's paper, negative of the gravitomagnetic potential.
 alpha_visc = 0.2 # viscosity parameter of the standard disc.
 h_in = 0.5 # height of the disc
-R = r3D_phys(np.sin(theta3D_phys))
-B_phi = B_field[2]
+
 # to define in time loop:
     # H = h_in*M_C_cm - height in cm of the disc.
-    # 
+    # for r3D_phys<=r_isco:
+        #E_tilde = E_tilde
+        # l_tilde = l_tilde
+    #    
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Data imports
 
@@ -109,7 +111,22 @@ def calculate_alpha(alpha_visc, H, Omega, omega, alpha_g):
 def calculate_T_current(alpha_g, B_phi, omega_tilde):
     T_current = alpha_g*omega_tilde*B_phi
     return T_current
-def calculate_v_p()
+def calculate_E_tilde(r3D_phys, M3D_phys, a_phys_3D):
+    top = (r3D_phys)**(1.5) - 2*M3D_phys*np.sqrt(r3D_phys) + a_phys_3D*np.sqrt(M3D_phys)
+    bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D_phys*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D_phys))
+    E_tilde = (top)/(bottom)
+    return E_tilde
+def calculate_l(r3D_phys, M3D_phys, a_phys_3D):
+    top = np.sqrt(M3D_phys)*(r3D_phys**2 - 2*a_phys_3D*np.sqrt(M3D_phys)*np.sqrt(r3D_phys) + a_phys_3D**2)
+    bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D_phys*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D_phys))
+    l = (top)/(bottom)
+    return l
+l_tilde = 0.99*l
+E_tilde_at_isco = np.where(E_tilde = 0)
+E_tilde_in_isco = np.where(r3D_phys <= r_isco, E_tilde)
+def calculate_v_p():
+    v_p = 3.0
+    return v_p
 for i, M_C_grams in enumerate(M1D):
    M_C_cm = M_C_grams * (G/c**2)
    for j, a_star_C in enumerate(a_star):
@@ -128,8 +145,14 @@ for i, M_C_grams in enumerate(M1D):
       theta_physc = np.linspace(0.1, np.pi - 0.1, 50)
       phi_physc = np.linspace(0, 2*np.pi, 50)
 
+
+            
       # Code spatial coords to keep things relative to one another and normalized.
       r_code = r_physc / M_C_cm
+
+      # Constants
+      R = r3D_phys*(np.sin(theta3D_phys))
+      B_phi = B_field[2]
 
       # Combining into a 3D grid
       r3D_code, theta3D_phys, phi3D_phys = np.meshgrid(r_code, theta_physc, phi_physc, indexing="ij")
@@ -162,7 +185,7 @@ for i, M_C_grams in enumerate(M1D):
       e_n_code = e_n_safe/n_max
       p_max = np.max(e_p)
       e_p_code = e_p/p_max
-
+    
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
       dt = 0.1*(dr_phys/c)
@@ -171,4 +194,4 @@ for i, M_C_grams in enumerate(M1D):
       max_iterations = 100
 
       while iterations < max_iterations:
-          
+          1+1
