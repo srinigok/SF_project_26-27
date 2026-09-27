@@ -49,10 +49,9 @@ r3D_phys,
 theta3D_phys, 
 r3D_code,
 phi3D_phys,
-calculate_alpha_g,
+alpha_g,
 calculate_curl,
-calculate_gamma,
-calculate_Omega,
+gamma,
 beta_phi,
 
 )
@@ -75,7 +74,6 @@ G = 6.674e-8 # gravitational constant
 c = 2.9979e10 # speed of light
 Z = 1.0 # the ion charge number. Since hydrogen-ion plasma is being used, this is 1.
 k_B = 1.3806e-16 # Boltzmann's constant
-e_phihat = np.array([0,0,1]) # the unit vector in the azimuthal direction in boyer-lindquist coordinates.
 omega = -1*beta_phi # variable used in Khanna's paper, negative of the gravitomagnetic potential.
 alpha_visc = 0.2 # viscosity parameter of the standard disc.
 h_in = 0.5 # height of the disc
@@ -93,9 +91,31 @@ B_field = np.load('Seed_mag_field.npz')['B_field'] # the seed magnetic field gen
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
+def calculate_e_rhat(delta, sigma):
+    e_rhat = np.sqrt(delta)/np.sqrt(sigma)
+    return e_rhat
+def calculate_e_thetahat(sigma):
+    e_thetahat = 1/np.sqrt(sigma)
+    return e_thetahat
+def calculate_e_phihat(omega_tilde):
+    e_phihat = 1/omega_tilde
+    return e_phihat
 def calculate_omega_tilde(A, sigma, theta3D):
     omega_tilde = (np.sqrt(A)/np.sqrt(sigma))*np.sin(theta3D)
     return omega_tilde
+def calculate_E_tilde(r3D_phys, M3D, a_phys_3D):
+    top = (r3D_phys)**(1.5) - 2*M3D*np.sqrt(r3D_phys) + a_phys_3D*np.sqrt(M3D)
+    bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D))
+    E_tilde = top/bottom
+    return E_tilde
+def calculate_l(r3D_phys, M3D, a_phys_3D):
+    top = np.sqrt(M3D)*(r3D_phys**2 - 2*a_phys_3D*np.sqrt(M3D)*np.sqrt(r3D_phys) + a_phys_3D**2)
+    bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D))
+    l = (top)/(bottom)
+    return l
+def calculate_Omega(r3D_phys, M3D, l_tilde, a_phys_3D, E_tilde):
+    Omega = ((r3D_phys-2*M3D)*l_tilde+2*a_phys_3D*M3D*E_tilde)/((r3D_phys**3 + a_phys_3D**2*r3D_phys + 3*M3D*a_phys_3D**2)*E_tilde - 2*a_phys_3D*M3D*l_tilde)
+    return Omega
 def calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R):
     eta = alpha_visc*H**2*((Omega - omega)/(alpha_g))*((omega_tilde)/(R))
     return eta
@@ -108,25 +128,29 @@ def calculate_g_alphag_B_B0(alpha_g, B_field, B_0):
 def calculate_alpha(alpha_visc, H, Omega, omega, alpha_g):
     alpha = 3*alpha_visc*H*((Omega - omega)/(alpha_g))
     return alpha
-def calculate_T_current(alpha_g, B_phi, omega_tilde):
-    T_current = alpha_g*omega_tilde*B_phi
-    return T_current
-def calculate_E_tilde(r3D_phys, M3D_phys, a_phys_3D):
-    top = (r3D_phys)**(1.5) - 2*M3D_phys*np.sqrt(r3D_phys) + a_phys_3D*np.sqrt(M3D_phys)
-    bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D_phys*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D_phys))
-    E_tilde = (top)/(bottom)
-    return E_tilde
-def calculate_l(r3D_phys, M3D_phys, a_phys_3D):
-    top = np.sqrt(M3D_phys)*(r3D_phys**2 - 2*a_phys_3D*np.sqrt(M3D_phys)*np.sqrt(r3D_phys) + a_phys_3D**2)
-    bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D_phys*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D_phys))
-    l = (top)/(bottom)
-    return l
-l_tilde = 0.99*l
-E_tilde_at_isco = np.where(E_tilde = 0)
-E_tilde_in_isco = np.where(r3D_phys <= r_isco, E_tilde)
-def calculate_v_p():
-    v_p = 3.0
+def calculate_T(alpha_g, B_phi, omega_tilde):
+    T = alpha_g*omega_tilde*B_phi
+    return T
+def calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta):
+    dr_dtau_part = (np.sqrt(
+    E_tilde**2*(r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)
+    - 4*a_phys_3D*M3D*E_tilde*l_tilde
+    - (r3D_phys - 2*M3D)*l_tilde**2
+    - r3D_phys*delta
+    ))/(np.sqrt(r3D_phys**3))
+    return dr_dtau_part
+def calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta):
+    dt_dtau_part = ((r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)
+    * E_tilde - 2*a_phys_3D*M3D*l_tilde)/(r3D_phys*delta)
+    return dt_dtau_part
+def calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part):
+    u_accr = (np.sqrt(A)/delta)*(dr_dtau_part/dt_dtau_part)
+    return u_accr
+def calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H):
+    z = r3D_phys*np.cos(theta3D_phys)
+    v_p = -1*u_accr*(np.sin(theta3D_phys)*e_rhat + np.cos(theta3D_phys)*e_thetahat)*np.exp(-1*(z/H)**2)
     return v_p
+
 for i, M_C_grams in enumerate(M1D):
    M_C_cm = M_C_grams * (G/c**2)
    for j, a_star_C in enumerate(a_star):
@@ -144,19 +168,17 @@ for i, M_C_grams in enumerate(M1D):
       r_physc = np.linspace(1.001*r_isco, 10.0*M_C_cm, 50)
       theta_physc = np.linspace(0.1, np.pi - 0.1, 50)
       phi_physc = np.linspace(0, 2*np.pi, 50)
-
-
             
       # Code spatial coords to keep things relative to one another and normalized.
       r_code = r_physc / M_C_cm
 
-      # Constants
-      R = r3D_phys*(np.sin(theta3D_phys))
-      B_phi = B_field[2]
-
       # Combining into a 3D grid
       r3D_code, theta3D_phys, phi3D_phys = np.meshgrid(r_code, theta_physc, phi_physc, indexing="ij")
       r3D_phys, theta3D_phys, phi3D_phys = np.meshgrid(r_physc, theta_physc, phi_physc, indexing="ij")
+
+      # Constants
+      R = r3D_phys*(np.sin(theta3D_phys))
+      B_phi = B_field[2]
 
       # Rerunning the Kerr Metric and Fishhbone-Moncrief equations for the physical coordinates and properties of the PBH and the surrounding environment.
       delta = calculate_delta(r3D_phys, M_C_cm, a_C_cm)
@@ -185,13 +207,48 @@ for i, M_C_grams in enumerate(M1D):
       e_n_code = e_n_safe/n_max
       p_max = np.max(e_p)
       e_p_code = e_p/p_max
+      
+      # Running the amplification functions
+      e_rhat = calculate_e_rhat(delta, sigma)
+      e_thetahat = calculate_e_thetahat(sigma)
+      omega_tilde = calculate_omega_tilde(A, sigma, theta3D_phys)
+      e_phihat = calculate_e_phihat(omega_tilde)
+
+      # E_tilde and l_tilde definitions
+      
+      # Raw E_tilde and l
+      E_tilde_raw = calculate_E_tilde(r3D_phys, M_C_cm, a_C_cm)
+      l_raw = calculate_l(r3D_phys, M_C_cm, a_C_cm)
+
+      # E_tilde and l at the ISCO
+      E_tilde_at_isco = calculate_E_tilde(r_isco, M_C_cm, a_C_cm)
+      l_at_isco = calculate_l(r_isco, M_C_cm, a_C_cm)
+
+      # Freezing the values at the isco, because values inside the isco are not considered because the particles get drawn completely in.
+      E_tilde = np.where(r3D_phys <= r_isco, E_tilde_at_isco, E_tilde_raw)
+      l = np.where(r3D_phys <= r_isco, l_at_isco, l_raw)
+      l_tilde = 0.99*l
+
+      # More amplification functions
+      Omega = calculate_Omega(r3D_phys, M_C_cm, l_tilde, a_C_cm, E_tilde)
+      eta = calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R)
+      B_0 = calculate_B_0(e_p)
+      g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
+      alpha = calculate_alpha(alpha_visc, H, Omega, omega, alpha_g)
+      T_current = calculate_T(alpha_g, B_phi, omega_tilde)
+      dr_dtau_part = calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta)
+      dt_dtau_part = calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta)
+      u_accr = calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part)
+      v_p = calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H)
     
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
       dt = 0.1*(dr_phys/c)
 
+      Psi = np.zeros_like(r3D_phys)
+      
       iterations = 0
       max_iterations = 100
 
       while iterations < max_iterations:
-          1+1
+          
