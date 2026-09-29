@@ -1,17 +1,21 @@
-# list of terms to define:
-# alpha_g = gravitomagnetic redshift (moving away)
-# beta = gravitomagnetic potential
-# nu = velocity of plasma fluid
-# gamma = lorentz factor (relativistic speed factor)
-# e = elementary charge of the electron
-# m_i = mass of the ions (proton mass for hydrogen ion plasam)
-# n = number density of the plasma
-# E = electric field
-# j = electrical current density
-# the variables for the kerr metric are different in Khanna's paper, so the equivalent erxpressions are detailed here.
-# rho (Khanna's paper)^2 = sigma (kerr metric)
-# sigma (Khanna's paper)^2 = A (kerr metric)
-# therefore rho = sqrt(sigma) and sigma = sqrt(A)
+
+"""
+list of terms to define: (delete when done)
+alpha_g = gravitomagnetic redshift (moving away)
+beta = gravitomagnetic potential
+nu = velocity of plasma fluid
+gamma = lorentz factor (relativistic speed factor)
+e = elementary charge of the electron
+m_i = mass of the ions (proton mass for hydrogen ion plasam)
+n = number density of the plasma
+E = electric field
+j = electrical current density
+the variables for the kerr metric are different in Khanna's paper, so the equivalent erxpressions are detailed here.
+rho (Khanna's paper)^2 = sigma (kerr metric)
+sigma (Khanna's paper)^2 = A (kerr metric)
+therefore rho = sqrt(sigma) and sigma = sqrt(A)
+for cross products: (A ⨯ e_phihat) · B = A_theta * B_r - A_r * B_theta
+"""
 
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
@@ -49,10 +53,10 @@ r3D_phys,
 theta3D_phys, 
 r3D_code,
 phi3D_phys,
-alpha_g,
+calculate_alpha_g,
 calculate_curl,
-gamma,
-beta_phi,
+calculate_gamma,
+calculate_beta_phi,
 
 )
 
@@ -74,7 +78,7 @@ G = 6.674e-8 # gravitational constant
 c = 2.9979e10 # speed of light
 Z = 1.0 # the ion charge number. Since hydrogen-ion plasma is being used, this is 1.
 k_B = 1.3806e-16 # Boltzmann's constant
-omega = -1*beta_phi # variable used in Khanna's paper, negative of the gravitomagnetic potential.
+ # variable used in Khanna's paper, negative of the gravitomagnetic potential.
 alpha_visc = 0.2 # viscosity parameter of the standard disc.
 h_in = 0.5 # height of the disc
 
@@ -150,6 +154,9 @@ def calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H):
     z = r3D_phys*np.cos(theta3D_phys)
     v_p = -1*u_accr*(np.sin(theta3D_phys)*e_rhat + np.cos(theta3D_phys)*e_thetahat)*np.exp(-1*(z/H)**2)
     return v_p
+def calculate_omega(beta_phi):
+    omega = -1*beta_phi
+    return omega
 
 for i, M_C_grams in enumerate(M1D):
    M_C_cm = M_C_grams * (G/c**2)
@@ -184,27 +191,15 @@ for i, M_C_grams in enumerate(M1D):
       delta = calculate_delta(r3D_phys, M_C_cm, a_C_cm)
       sigma = calculate_sigma(r3D_phys, M_C_cm, a_C_cm, theta3D_phys)
       A = calculate_A(r3D_phys, M_C_cm, a_C_cm, theta3D_phys, delta)
-      g_tt = calculate_g_tt(M_C_cm, r3D_phys, sigma)
-      g_rr = calculate_g_rr(sigma, delta)
-      g_thetatheta = calculate_g_thetatheta(sigma)
-      g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
-      g_ttheta = calculate_g_ttheta(M_C_cm, r3D_phys, a_C_cm, theta3D_phys, sigma)
-      g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
-
+      
       ln_h = calculate_ln_h(r_isco, a_C_cm, M_C_cm, r3D_phys, theta3D_phys, delta, sigma, A, l_phys )
       h = calculate_h(ln_h)
       h_density = calculate_h_density(h, n_rel, K)
       x3D_phys = np.sqrt(r3D_phys / M_C_cm)
       T_r = calculate_T_r(x3D_phys)
-      e_n = calculate_e_n(h_density, m_p)
-      n_floor = np.max(e_n)*1e-6
-      e_n_safe = np.where(e_n > n_floor, e_n, n_floor)
       e_p = calculate_e_p(h, h_density, T_r, c)
-      e_T = calculate_e_T(e_n_safe, e_p, k_B)
 
       # Finding the maximum values of the electron number density and pressure, and normalizing them to 1 for the purpose of calculating the gradients and reducing the risk of errors due to overflow.
-      n_max = np.max(e_n_safe)
-      e_n_code = e_n_safe/n_max
       p_max = np.max(e_p)
       e_p_code = e_p/p_max
       
@@ -212,7 +207,6 @@ for i, M_C_grams in enumerate(M1D):
       e_rhat = calculate_e_rhat(delta, sigma)
       e_thetahat = calculate_e_thetahat(sigma)
       omega_tilde = calculate_omega_tilde(A, sigma, theta3D_phys)
-      e_phihat = calculate_e_phihat(omega_tilde)
 
       # E_tilde and l_tilde definitions
       
@@ -230,12 +224,15 @@ for i, M_C_grams in enumerate(M1D):
       l_tilde = 0.99*l
 
       # More amplification functions
+      beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
+      alpha_g = calculate_alpha_g(sigma, A, delta)
+      omega = calculate_omega(beta_phi)
       Omega = calculate_Omega(r3D_phys, M_C_cm, l_tilde, a_C_cm, E_tilde)
       eta = calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R)
       B_0 = calculate_B_0(e_p)
       g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
       alpha = calculate_alpha(alpha_visc, H, Omega, omega, alpha_g)
-      T_current = calculate_T(alpha_g, B_phi, omega_tilde)
+      T = calculate_T(alpha_g, B_phi, omega_tilde)
       dr_dtau_part = calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta)
       dt_dtau_part = calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta)
       u_accr = calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part)
@@ -250,5 +247,17 @@ for i, M_C_grams in enumerate(M1D):
       iterations = 0
       max_iterations = 100
 
+      # Starting the time loop
       while iterations < max_iterations:
+
+          # defining gradients
+          dPsi_dr, dPsi_dtheta = np.gradient(Psi, r_code, axis=1), np.gradient(Psi, theta_physc, axis=0)
+          grad_Psi_r, grad_Psi_theta = dPsi_dr*e_rhat, dPsi_dtheta*e_thetahat
+          domega_dr, domega_dtheta = np.gradient(omega, r_code, axis=1), np.gradient(omega, theta_physc, axis=0)
+          grad_omega_dr, grad_omega_dtheta = domega_dr*e_rhat, domega_dtheta*e_thetahat
+          dT_dr, dT_dtheta = np.gradient(T, r_code, axis=1), np.gradient(T, theta_physc, axis=0)
+          grad_T_dr, grad_T_dtheta = dT_dr*e_rhat, dT_dtheta*e_thetahat
           
+          # Psi evolution: poloidal
+
+          first_on_left = alpha_g*()
