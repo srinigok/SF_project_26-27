@@ -86,13 +86,13 @@ def calculate_g_tphi(M3D, a_phys_3D, r, theta, sigma):
 # g_rr = calculate_g_rr(sigma, delta)
 
 # Polar curvature (space-space (vertical-vertical))
-# g_thetatheta = calculate_g_theta_theta(sigma)
+# g_thetatheta = calculate_g_thetatheta(sigma)
 
 # Rotational curvature (space-space (rotational-rotational))
-# g_phiphi = calculate_g_phi_phi(r3D, a_phys_3D, M3D, theta, sigma)
+# g_phiphi = calculate_g_phiphi(r3D, a_phys_3D, M3D, theta, sigma)
 
 # Frame dragging component (time-space (vertical))
-# g_ttheta = calculate_g_t_theta(M3D, r3D, a_phys_3D, theta, sigma)
+# g_ttheta = calculate_g_ttheta(M3D, r3D, a_phys_3D, theta, sigma)
 
 # Frame dragging component (time-space (rotational))
 # g_tphi = calculate_g_tphi(M3D, a_phys_3D, r, theta, sigma)

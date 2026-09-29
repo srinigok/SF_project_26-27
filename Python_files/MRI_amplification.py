@@ -57,6 +57,7 @@ calculate_alpha_g,
 calculate_curl,
 calculate_gamma,
 calculate_beta_phi,
+calculate_gamma,
 
 )
 
@@ -65,23 +66,20 @@ calculate_beta_phi,
 # ALL UNITS ARE CGS
 # 3D array combining M1D, x1D, and a_star, the masses of the PBHs, the radii of the PBHs, and the angular momenta of the PBHs, respectively.
 M3D, x3D, a_star_3D = np.meshgrid(M1D, x1D, a_star, indexing='ij')
-a_phys_3D = a_star_3D * M3D # the angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
-l = 3.9 # the specific angular momentum of the accreting matter, measuring the amount of matter that falls into the accretion disc vs that which does not.
-n_rel = 3.0 # The polytropic index of the assumed pure hydrogen-ion plasma, which can be used to relate the enthalpy to the electron density and pressure gradients. 
-            # Results in a polytropic equation of state factor Gamma to equal 4/3, indicating a high-energy relativistic plasma.
-K = 1.0 # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter.
-m_p = 1.67262192e-24 # the mass of a proton in grams, which is used to convert the general density of the enthalpy to the electron density in the assumed pure hydrogen-ion plasma.
-Gamma = 4/3 # the polytropic equation of state factor, which is used to relate the enthalpy to the electron density and pressure gradients in the assumed pure hydrogen-ion plasma. 
-theta = np.pi/2 # polar angle in radians (boyer-lindquist coordinates)
-e = 4.803e-10 # elementary charge in statcoulombs
-G = 6.674e-8 # gravitational constant
-c = 2.9979e10 # speed of light
-Z = 1.0 # the ion charge number. Since hydrogen-ion plasma is being used, this is 1.
-k_B = 1.3806e-16 # Boltzmann's constant
- # variable used in Khanna's paper, negative of the gravitomagnetic potential.
-alpha_visc = 0.2 # viscosity parameter of the standard disc.
-h_in = 0.5 # height of the disc
-
+a_phys_3D = a_star_3D * M3D   # the angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
+l = 3.9                       # the specific angular momentum of the accreting matter, measuring the amount of matter that falls into the accretion disc vs that which does not.
+n_rel = 3.0                   # The polytropic index of the assumed pure hydrogen-ion plasma, which can be used to relate the enthalpy to the electron density and pressure gradients. Results in a polytropic equation of state factor Gamma to equal 4/3, indicating a high-energy relativistic plasma.                     
+K = 1.0                       # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter.
+m_p = 1.67262192e-24          # the mass of a proton in grams, which is used to convert the general density of the enthalpy to the electron density in the assumed pure hydrogen-ion plasma.
+Gamma = 4/3                   # the polytropic equation of state factor, which is used to relate the enthalpy to the electron density and pressure gradients in the assumed pure hydrogen-ion plasma. 
+theta = np.pi/2               # polar angle in radians (boyer-lindquist coordinates).
+e = 4.803e-10                 # elementary charge in statcoulombs.
+G = 6.674e-8                  # gravitational constant.
+c = 2.9979e10                 # speed of light.
+Z = 1.0                       # the ion charge number. Since hydrogen-ion plasma is being used, this is 1.
+k_B = 1.3806e-16              # Boltzmann's constant.                        
+alpha_visc = 0.2              # viscosity parameter of the standard disc.
+h_in = 0.5                    # height of the disc.
 # to define in time loop:
     # H = h_in*M_C_cm - height in cm of the disc.
     # for r3D_phys<=r_isco:
@@ -186,11 +184,17 @@ for i, M_C_grams in enumerate(M1D):
       # Constants
       R = r3D_phys*(np.sin(theta3D_phys))
       B_phi = B_field[2]
-
+      
       # Rerunning the Kerr Metric and Fishhbone-Moncrief equations for the physical coordinates and properties of the PBH and the surrounding environment.
       delta = calculate_delta(r3D_phys, M_C_cm, a_C_cm)
       sigma = calculate_sigma(r3D_phys, M_C_cm, a_C_cm, theta3D_phys)
       A = calculate_A(r3D_phys, M_C_cm, a_C_cm, theta3D_phys, delta)
+      g_tt = calculate_g_tt(M3D, r3D_phys, sigma)
+      g_rr = calculate_g_rr(sigma, delta)
+      g_thetatheta = calculate_g_thetatheta(sigma)
+      g_phiphi = calculate_g_phiphi(r3D_phys, a_phys_3D, M3D, theta, sigma)
+      g_ttheta = calculate_g_ttheta(M3D, r3D_phys, a_phys_3D, theta, sigma)
+      g_tphi = calculate_g_tphi(M3D, a_phys_3D, r3D_phys, theta, sigma)
       
       ln_h = calculate_ln_h(r_isco, a_C_cm, M_C_cm, r3D_phys, theta3D_phys, delta, sigma, A, l_phys )
       h = calculate_h(ln_h)
@@ -198,6 +202,11 @@ for i, M_C_grams in enumerate(M1D):
       x3D_phys = np.sqrt(r3D_phys / M_C_cm)
       T_r = calculate_T_r(x3D_phys)
       e_p = calculate_e_p(h, h_density, T_r, c)
+
+      # Running the Biermann battery functions
+      beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
+      alpha_g = calculate_alpha_g(sigma, A, delta)
+      gamma = calculate_gamma(v_phi)
 
       # Finding the maximum values of the electron number density and pressure, and normalizing them to 1 for the purpose of calculating the gradients and reducing the risk of errors due to overflow.
       p_max = np.max(e_p)
@@ -222,10 +231,9 @@ for i, M_C_grams in enumerate(M1D):
       E_tilde = np.where(r3D_phys <= r_isco, E_tilde_at_isco, E_tilde_raw)
       l = np.where(r3D_phys <= r_isco, l_at_isco, l_raw)
       l_tilde = 0.99*l
-
+        
       # More amplification functions
-      beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
-      alpha_g = calculate_alpha_g(sigma, A, delta)
+
       omega = calculate_omega(beta_phi)
       Omega = calculate_Omega(r3D_phys, M_C_cm, l_tilde, a_C_cm, E_tilde)
       eta = calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R)
@@ -259,5 +267,12 @@ for i, M_C_grams in enumerate(M1D):
           grad_T_dr, grad_T_dtheta = dT_dr*e_rhat, dT_dtheta*e_thetahat
           
           # Psi evolution: poloidal
+          
+          # first term
+          first_on_left = alpha_g*(v_p*grad_Psi_r)
 
-          first_on_left = alpha_g*()
+          # second term
+          second_on_left_divergence_r = (alpha_g/omega_tilde**2)*grad_Psi_r
+          second_on_left_divergence_theta = (alpha_g/omega_tilde**2)*grad_Psi_theta
+          divergence_term = np.gradient(second_on_left_divergence_r, r3D_phys, axis=1) + np.gradient(second_on_left_divergence_theta, theta3D_phys)
+          second_term_left = (eta/gamma)*omega_tilde**2*divergence_term
