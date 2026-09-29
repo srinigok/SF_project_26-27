@@ -58,6 +58,7 @@ calculate_curl,
 calculate_gamma,
 calculate_beta_phi,
 calculate_gamma,
+calculate_v_phi
 
 )
 
@@ -155,6 +156,9 @@ def calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H):
 def calculate_omega(beta_phi):
     omega = -1*beta_phi
     return omega
+def calculate_tau_esc(Omega):
+    tau_esc = (2*np.pi)/Omega
+    return tau_esc
 
 for i, M_C_grams in enumerate(M1D):
    M_C_cm = M_C_grams * (G/c**2)
@@ -206,6 +210,8 @@ for i, M_C_grams in enumerate(M1D):
       # Running the Biermann battery functions
       beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
       alpha_g = calculate_alpha_g(sigma, A, delta)
+      v_phi = v_phi = calculate_v_phi(Omega, beta_phi, alpha_g, g_phiphi)
+      v_phi = np.clip(v_phi, -0.999, 0.999)
       gamma = calculate_gamma(v_phi)
 
       # Finding the maximum values of the electron number density and pressure, and normalizing them to 1 for the purpose of calculating the gradients and reducing the risk of errors due to overflow.
@@ -241,11 +247,13 @@ for i, M_C_grams in enumerate(M1D):
       g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
       alpha = calculate_alpha(alpha_visc, H, Omega, omega, alpha_g)
       T = calculate_T(alpha_g, B_phi, omega_tilde)
+      T_0 = np.copy(T, order = 'K', subok = False)
       dr_dtau_part = calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta)
       dt_dtau_part = calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta)
       u_accr = calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part)
       v_p = calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H)
-    
+      tau_esc = calculate_tau_esc(Omega)
+      
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
       dt = 0.1*(dr_phys/c)
@@ -259,20 +267,37 @@ for i, M_C_grams in enumerate(M1D):
       while iterations < max_iterations:
 
           # defining gradients
-          dPsi_dr, dPsi_dtheta = np.gradient(Psi, r_code, axis=1), np.gradient(Psi, theta_physc, axis=0)
+          dPsi_dr, dPsi_dtheta = np.gradient(Psi, r_code, axis=0), np.gradient(Psi, theta_physc, axis=1)
           grad_Psi_r, grad_Psi_theta = dPsi_dr*e_rhat, dPsi_dtheta*e_thetahat
-          domega_dr, domega_dtheta = np.gradient(omega, r_code, axis=1), np.gradient(omega, theta_physc, axis=0)
-          grad_omega_dr, grad_omega_dtheta = domega_dr*e_rhat, domega_dtheta*e_thetahat
-          dT_dr, dT_dtheta = np.gradient(T, r_code, axis=1), np.gradient(T, theta_physc, axis=0)
-          grad_T_dr, grad_T_dtheta = dT_dr*e_rhat, dT_dtheta*e_thetahat
+          domega_dr, domega_dtheta = np.gradient(omega, r_code, axis=0), np.gradient(omega, theta_physc, axis=1)
+          grad_omega_r, grad_omega_theta = domega_dr*e_rhat, domega_dtheta*e_thetahat
+          dT_dr, dT_dtheta = np.gradient(T, r_code, axis=0), np.gradient(T, theta_physc, axis=1)
+          grad_T_r, grad_T_theta = dT_dr*e_rhat, dT_dtheta*e_thetahat
           
-          # Psi evolution: poloidal
+          # Poloidal field generation
           
           # first term
-          first_on_left = alpha_g*(v_p*grad_Psi_r)
+          first_leftP = alpha_g*(v_p*grad_Psi_r)
 
           # second term
           second_on_left_divergence_r = (alpha_g/omega_tilde**2)*grad_Psi_r
           second_on_left_divergence_theta = (alpha_g/omega_tilde**2)*grad_Psi_theta
-          divergence_term = np.gradient(second_on_left_divergence_r, r3D_phys, axis=1) + np.gradient(second_on_left_divergence_theta, theta3D_phys)
-          second_term_left = (eta/gamma)*omega_tilde**2*divergence_term
+          divergence_term = np.gradient(second_on_left_divergence_r, r_code, axis=1) + np.gradient(second_on_left_divergence_theta, theta_physc)
+          second_leftP = (eta/gamma)*omega_tilde**2*divergence_term
+          third_leftP = (eta*omega_tilde)/gamma*(v_phi
+                                                *((grad_omega_r*grad_Psi_r) - (grad_omega_theta*grad_Psi_theta)) 
+                                                + alpha*g_alphag_B_B0*(grad_Psi_theta*grad_omega_r 
+                                                + grad_Psi_r*grad_omega_theta))
+          first_rightP = alpha*g_alphag_B_B0*T
+          second_rightP = ((eta*omega_tilde)/gamma)*((T/alpha_g)*
+                                                    ((0*grad_omega_r)+(v_p*grad_omega_theta))
+                                                    + ((eta*omega_tilde)/gamma)*((grad_T_theta*grad_omega_r) - (grad_T_r*grad_omega_theta))/(alpha_g*omega_tilde))
+          poloidal_fieldP = first_rightP - second_rightP - first_leftP + second_leftP + third_leftP
+
+          Psi = Psi + (poloidal_fieldP*dt)
+          # Toroidal field generation
+          first_leftT = alpha_g*omega_tilde**2
+          
+                                                    
+          
+          
