@@ -15,7 +15,6 @@
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import numpy as np
-# kerr metric in boyer-lindquist geometry
 from Params import M1D, a_star, x1D
 from Kerr_Metric import (
 calculate_Z_1,

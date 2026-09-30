@@ -51,14 +51,11 @@ from Biermann_Battery import (
 B_field,
 r3D_phys, 
 theta3D_phys, 
-r3D_code,
-phi3D_phys,
 calculate_alpha_g,
-calculate_curl,
-calculate_gamma,
 calculate_beta_phi,
 calculate_gamma,
-calculate_v_phi
+calculate_v_phi,
+calculate_Omega as calculate_Omega_Biermann
 )
 
 #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -215,7 +212,9 @@ for i, M_C_grams in enumerate(M1D):
       # Running the Biermann battery functions
       beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
       alpha_g = calculate_alpha_g(sigma, A, delta)
-      v_phi = v_phi = calculate_v_phi(Omega, beta_phi, alpha_g, g_phiphi)
+      omega = calculate_omega(beta_phi)
+      Omega_Biermann = calculate_Omega_Biermann(g_tphi, l_phys, g_tt, g_phiphi)
+      v_phi = calculate_v_phi(Omega_Biermann, beta_phi, alpha_g, g_phiphi)
       v_phi = np.clip(v_phi, -0.999, 0.999)
       gamma = calculate_gamma(v_phi)
 
@@ -245,7 +244,7 @@ for i, M_C_grams in enumerate(M1D):
         
       # More amplification functions
 
-      omega = calculate_omega(beta_phi)
+      
       Omega = calculate_Omega(r3D_phys, M_C_cm, l_tilde, a_C_cm, E_tilde)
       eta = calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R)
       B_0 = calculate_B_0(e_p)
