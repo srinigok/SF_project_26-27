@@ -59,7 +59,6 @@ calculate_gamma,
 calculate_beta_phi,
 calculate_gamma,
 calculate_v_phi
-
 )
 
 #-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -159,6 +158,12 @@ def calculate_omega(beta_phi):
 def calculate_tau_esc(Omega):
     tau_esc = (2*np.pi)/Omega
     return tau_esc
+def calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi):
+    B_magnitude = np.linalg.norm(B_field, axis=0)
+    ratio = (alpha_g*B_magnitude/B_0)
+    escape = -1*np.sign(B_phi) * (ratio**2 - 1)
+    f_alphag_B_B0 = np.where(ratio>1, escape, 0)
+    return f_alphag_B_B0
 
 for i, M_C_grams in enumerate(M1D):
    M_C_cm = M_C_grams * (G/c**2)
@@ -193,12 +198,12 @@ for i, M_C_grams in enumerate(M1D):
       delta = calculate_delta(r3D_phys, M_C_cm, a_C_cm)
       sigma = calculate_sigma(r3D_phys, M_C_cm, a_C_cm, theta3D_phys)
       A = calculate_A(r3D_phys, M_C_cm, a_C_cm, theta3D_phys, delta)
-      g_tt = calculate_g_tt(M3D, r3D_phys, sigma)
+      g_tt = calculate_g_tt(M_C_cm, r3D_phys, sigma)
       g_rr = calculate_g_rr(sigma, delta)
       g_thetatheta = calculate_g_thetatheta(sigma)
-      g_phiphi = calculate_g_phiphi(r3D_phys, a_phys_3D, M3D, theta, sigma)
-      g_ttheta = calculate_g_ttheta(M3D, r3D_phys, a_phys_3D, theta, sigma)
-      g_tphi = calculate_g_tphi(M3D, a_phys_3D, r3D_phys, theta, sigma)
+      g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
+      g_ttheta = calculate_g_ttheta(M_C_cm, r3D_phys, a_C_cm, theta3D_phys, sigma)
+      g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
       
       ln_h = calculate_ln_h(r_isco, a_C_cm, M_C_cm, r3D_phys, theta3D_phys, delta, sigma, A, l_phys )
       h = calculate_h(ln_h)
@@ -248,56 +253,126 @@ for i, M_C_grams in enumerate(M1D):
       alpha = calculate_alpha(alpha_visc, H, Omega, omega, alpha_g)
       T = calculate_T(alpha_g, B_phi, omega_tilde)
       T_0 = np.copy(T, order = 'K', subok = False)
-      dr_dtau_part = calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta)
-      dt_dtau_part = calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta)
+      dr_dtau_part = calculate_dr_dtau_part(r3D_phys, E_tilde, a_C_cm, M_C_cm, l_tilde, delta)
+      dt_dtau_part = calculate_dt_dtau_part(r3D_phys, a_C_cm, M_C_cm, E_tilde, l_tilde, delta)
       u_accr = calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part)
       v_p = calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H)
       tau_esc = calculate_tau_esc(Omega)
-      
+      f_alphag_B_B0 = calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi)
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
       dt = 0.1*(dr_phys/c)
 
       Psi = np.zeros_like(r3D_phys)
-      
+
+      # History of the maximum mag field strength for B_field
+      B_max_history = []
+      B_field_history = [np.copy(B_field)]
+
+      # Setting iteration limits
       iterations = 0
       max_iterations = 100
 
       # Starting the time loop
       while iterations < max_iterations:
 
-          # defining gradients
+          # Defining gradients
           dPsi_dr, dPsi_dtheta = np.gradient(Psi, r_code, axis=0), np.gradient(Psi, theta_physc, axis=1)
           grad_Psi_r, grad_Psi_theta = dPsi_dr*e_rhat, dPsi_dtheta*e_thetahat
           domega_dr, domega_dtheta = np.gradient(omega, r_code, axis=0), np.gradient(omega, theta_physc, axis=1)
           grad_omega_r, grad_omega_theta = domega_dr*e_rhat, domega_dtheta*e_thetahat
           dT_dr, dT_dtheta = np.gradient(T, r_code, axis=0), np.gradient(T, theta_physc, axis=1)
           grad_T_r, grad_T_theta = dT_dr*e_rhat, dT_dtheta*e_thetahat
+          dOmega_dr, dOmega_dtheta = np.gradient(Omega, r_code, axis=0), np.gradient(Omega, theta_physc, axis=1)
+          grad_Omega_r, grad_Omega_theta = dOmega_dr*e_rhat, dOmega_dtheta*e_thetahat
+
           
           # Poloidal field generation
           
-          # first term
+          # First left
           first_leftP = alpha_g*(v_p*grad_Psi_r)
 
-          # second term
+          # Second left
           second_on_left_divergence_r = (alpha_g/omega_tilde**2)*grad_Psi_r
           second_on_left_divergence_theta = (alpha_g/omega_tilde**2)*grad_Psi_theta
-          divergence_term = np.gradient(second_on_left_divergence_r, r_code, axis=1) + np.gradient(second_on_left_divergence_theta, theta_physc)
+          divergence_term = np.gradient(second_on_left_divergence_r, r_code, axis=0) + np.gradient(second_on_left_divergence_theta, theta_physc, axis=1)
           second_leftP = (eta/gamma)*omega_tilde**2*divergence_term
+
+          # Third left
           third_leftP = (eta*omega_tilde)/gamma*(v_phi
-                                                *((grad_omega_r*grad_Psi_r) - (grad_omega_theta*grad_Psi_theta)) 
+                                                *((grad_omega_r*grad_Psi_r) + (grad_omega_theta*grad_Psi_theta)) 
                                                 + alpha*g_alphag_B_B0*(grad_Psi_theta*grad_omega_r 
-                                                + grad_Psi_r*grad_omega_theta))
+                                                - grad_Psi_r*grad_omega_theta))
+
+          # First right
           first_rightP = alpha*g_alphag_B_B0*T
+
+          # Second right 
           second_rightP = ((eta*omega_tilde)/gamma)*((T/alpha_g)*
                                                     ((0*grad_omega_r)+(v_p*grad_omega_theta))
                                                     + ((eta*omega_tilde)/gamma)*((grad_T_theta*grad_omega_r) - (grad_T_r*grad_omega_theta))/(alpha_g*omega_tilde))
-          poloidal_fieldP = first_rightP - second_rightP - first_leftP + second_leftP + third_leftP
 
-          Psi = Psi + (poloidal_fieldP*dt)
+
+          # Final field and prep for next loop
+          poloidal_field = first_rightP - second_rightP - first_leftP + second_leftP + third_leftP
+          Psi = Psi + (poloidal_field*dt)
+
+
           # Toroidal field generation
-          first_leftT = alpha_g*omega_tilde**2
-          
-                                                    
-          
-          
+
+          # B_p
+          B_p_r = (1/omega_tilde) * grad_Psi_theta
+          B_p_theta = -1 * (1/omega_tilde)*grad_Psi_r
+
+          # Terms
+
+          # First term left
+          first_leftT_divergence_r = (T*v_p)/omega_tilde**2 - eta/(gamma*omega_tilde**2) * grad_T_r
+          first_leftT_divergence_theta = (T*0)/omega_tilde**2 - eta/(gamma*omega_tilde**2) * grad_T_theta
+          first_leftT_divergence = np.gradient(first_leftT_divergence_r, r_code, axis=0) + np.gradient(first_leftT_divergence_theta, theta_physc, axis=1)
+          first_leftT = alpha_g*omega_tilde**2*first_leftT_divergence
+
+
+          # First term right
+          B_p_dot_grad_Omega = (B_p_r*grad_Omega_r) + (B_p_theta*grad_Omega_theta)
+          first_rightT = alpha_g*omega_tilde**2*(B_p_dot_grad_Omega)
+
+          # Second term right
+          second_rightT_divergence_r = (alpha_g*alpha*g_alphag_B_B0)/omega_tilde**2 * grad_Psi_r
+          second_rightT_divergence_theta = (alpha_g*alpha*g_alphag_B_B0)/omega_tilde**2 * grad_Psi_theta
+          second_rightT_divergence = np.gradient(second_rightT_divergence_r, r_code, axis=0) + np.gradient(second_rightT_divergence_theta, theta_physc, axis=1)
+          second_rightT = alpha_g*omega_tilde**2*second_rightT_divergence
+
+          # Third term right
+          third_rightT = (T_0/tau_esc) * f_alphag_B_B0
+
+          # Final field and prep for next loop
+          toroidal_field = first_rightT - second_rightT + third_rightT - first_leftT
+          T = T + (toroidal_field * dt)
+
+          # B_phi evolution from the definition of T- 1e-30 is there to avoid division by 0
+          B_phi = T/(alpha_g*omega_tilde + 1e-30)
+
+          # B field array
+          B_field = np.array([B_p_r, B_p_theta, B_phi])
+
+          # Magnitude of the B field
+          B_magnitude = np.linalg.norm(B_field, axis=0)
+
+          # Max field strength
+          B_max_history.append(np.max(B_magnitude))
+
+          # Recording the full grid
+          B_field_history.append(np.copy(B_field))
+
+          iterations += 1
+      name = f'MRI_dynamo_amp_M{M_C_grams}_a_star{a_star_C: .3f}.npz'
+      np.savez(name,
+             B_max_history = np.array(B_max_history),
+             B_field_history = np.array(B_field_history),
+             r_physc = r_physc,
+             theta_physc = theta_physc,
+             M_C_grams = M_C_grams,
+             a_star_C = a_star_C
+             )
+      print("Finally the amp is done.")
