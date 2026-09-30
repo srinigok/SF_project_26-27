@@ -59,40 +59,42 @@ def calculate_g_tphi(M3D, a_phys_3D, r, theta, sigma):
     return g_tphi
 
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Running the functions/where to import from (edited out to save calculation time and variabe definitions):
+"""
+Where to copy the function definitions from:
 
-# The innermost stable circular orbit (ISCO)- used to calculate the innermost limit of the accretion disk.
-# Z_1 = calculate_Z_1(a_star_3D)
-# Z_2 = calculate_Z_2(a_star_3D, Z_1)
-# r_isco = calculate_r_isco(M3D, Z_1, Z_2)
+The innermost stable circular orbit (ISCO)- used to calculate the innermost limit of the accretion disk.
+Z_1 = calculate_Z_1(a_star_3D)
+Z_2 = calculate_Z_2(a_star_3D, Z_1)
+r_isco = calculate_r_isco(M3D, Z_1, Z_2)
 
-# Dimensionless radius of the ISCO- used to calculate the innermost limit of the accretion disk in dimensionless units
-# x_0 = calculate_x_0(M3D, r_isco)
+Dimensionless radius of the ISCO- used to calculate the innermost limit of the accretion disk in dimensionless units
+x_0 = calculate_x_0(M3D, r_isco)
 
-# The physical radius of the black hole - used to calculate the geometry of the spacetime around the black hole in the Kerr metric.
-# r = calculate_r(x3D, M3D)
+The physical radius of the black hole - used to calculate the geometry of the spacetime around the black hole in the Kerr metric.
+r = calculate_r(x3D, M3D)
 
-# The Kerr metric functions- used to determine the geometry of the spacetime around the black hole.
-# delta = calculate_delta(r, M3D, a_phys_3D)
-# sigma = calculate_sigma(r, M3D, a_phys_3D, theta)
-# A = calculate_A(r, M3D, a_phys_3D, theta, delta)
+The Kerr metric functions- used to determine the geometry of the spacetime around the black hole.
+delta = calculate_delta(r, M3D, a_phys_3D)
+sigma = calculate_sigma(r, M3D, a_phys_3D, theta)
+A = calculate_A(r, M3D, a_phys_3D, theta, delta)
 
-# The gravitational components of the Kerr metric:
+The gravitational components of the Kerr metric:
 
-# Time dilation component (time-time)
-# g_tt = calculate_g_tt(M3D, r3D, sigma)
+Time dilation component (time-time)
+g_tt = calculate_g_tt(M3D, r3D, sigma)
 
-# Radial Curvature (radius-radius)
-# g_rr = calculate_g_rr(sigma, delta)
+Radial Curvature (radius-radius)
+g_rr = calculate_g_rr(sigma, delta)
 
-# Polar curvature (space-space (vertical-vertical))
-# g_thetatheta = calculate_g_thetatheta(sigma)
+Polar curvature (space-space (vertical-vertical))
+g_thetatheta = calculate_g_thetatheta(sigma)
 
-# Rotational curvature (space-space (rotational-rotational))
-# g_phiphi = calculate_g_phiphi(r3D, a_phys_3D, M3D, theta, sigma)
+Rotational curvature (space-space (rotational-rotational))
+g_phiphi = calculate_g_phiphi(r3D, a_phys_3D, M3D, theta, sigma)
 
-# Frame dragging component (time-space (vertical))
-# g_ttheta = calculate_g_ttheta(M3D, r3D, a_phys_3D, theta, sigma)
+Frame dragging component (time-space (vertical))
+g_ttheta = calculate_g_ttheta(M3D, r3D, a_phys_3D, theta, sigma)
 
-# Frame dragging component (time-space (rotational))
-# g_tphi = calculate_g_tphi(M3D, a_phys_3D, r, theta, sigma)
+Frame dragging component (time-space (rotational))
+g_tphi = calculate_g_tphi(M3D, a_phys_3D, r, theta, sigma)
+"""

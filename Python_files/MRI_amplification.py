@@ -20,14 +20,11 @@ for cross products: (A ⨯ e_phihat) · B = A_theta * B_r - A_r * B_theta
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import numpy as np
-# kerr metric in boyer-lindquist geometry
 from Params import M1D, a_star, x1D
 from Kerr_Metric import (
 calculate_Z_1,
 calculate_Z_2,
 calculate_r_isco, 
-calculate_x_0,
-calculate_r,
 calculate_delta,
 calculate_sigma,
 calculate_A,
@@ -43,9 +40,7 @@ calculate_ln_h,
 calculate_h,
 calculate_h_density,
 calculate_T_r,
-calculate_e_n,
 calculate_e_p,
-calculate_e_T
 )
 from Biermann_Battery import (
 B_field,
@@ -362,16 +357,15 @@ for i, M_C_grams in enumerate(M1D):
           B_max_history.append(np.max(B_magnitude))
 
           # Recording the full grid
-          B_field_history.append(np.copy(B_field))
+          # B_field_history.append(np.copy(B_field))
 
           iterations += 1
       name = f'MRI_dynamo_amp_M{M_C_grams}_a_star{a_star_C: .3f}.npz'
       np.savez(name,
              B_max_history = np.array(B_max_history),
-             B_field_history = np.array(B_field_history),
              r_physc = r_physc,
              theta_physc = theta_physc,
              M_C_grams = M_C_grams,
              a_star_C = a_star_C
              )
-      print("Finally the amp is done.")
+print("Finally the amp is done")

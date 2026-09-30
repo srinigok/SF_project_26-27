@@ -1,17 +1,18 @@
-# list of terms to define:
-# alpha_g = gravitomagnetic redshift (moving away)
-# beta = gravitomagnetic potential
-# nu = velocity of plasma fluid
-# gamma = lorentz factor (relativistic speed factor)
-# e = elementary charge of the electron
-# m_i = mass of the ions (proton mass for hydrogen ion plasam)
-# n = number density of the plasma
-# E = electric field
-# j = electrical current density
-# the variables for the kerr metric are different in Khanna's paper, so the equivalent erxpressions are detailed here.
-# rho (Khanna's paper)^2 = sigma (kerr metric)
-# sigma (Khanna's paper)^2 = A (kerr metric)
-
+"""
+list of terms to define:
+alpha_g = gravitomagnetic redshift (moving away)
+beta = gravitomagnetic potential
+nu = velocity of plasma fluid
+gamma = lorentz factor (relativistic speed factor)
+e = elementary charge of the electron
+m_i = mass of the ions (proton mass for hydrogen ion plasam)
+n = number density of the plasma
+E = electric field
+j = electrical current density
+the variables for the kerr metric are different in Khanna's paper, so the equivalent erxpressions are detailed here.
+rho (Khanna's paper)^2 = sigma (kerr metric)
+sigma (Khanna's paper)^2 = A (kerr metric)
+"""
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import numpy as np
@@ -20,8 +21,6 @@ from Kerr_Metric import (
 calculate_Z_1,
 calculate_Z_2,
 calculate_r_isco, 
-calculate_x_0,
-calculate_r,
 calculate_delta,
 calculate_sigma,
 calculate_A,

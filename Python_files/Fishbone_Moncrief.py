@@ -111,14 +111,3 @@ e_n_safe = np.where(e_n > 0.0, e_n, 1.0) # to avoid division by zero in the calc
 # electron pressure.
 e_p = calculate_e_p(h, h_density, T_r, c)
 e_T = calculate_e_T(e_n_safe, e_p, k_B)
-
-# results = {
-#     "ln_h": ln_h,
-#     "h": h,
-#     "h_density": h_density,
-#     "T_r": T_r,
-#     "e_n": e_n,
-#     "e_p": e_p,
-#     "e_T": e_T,
-# }
-# print(results)
