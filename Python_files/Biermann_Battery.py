@@ -16,6 +16,7 @@ sigma (Khanna's paper)^2 = A (kerr metric)
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import numpy as np
+from tqdm import tqdm
 from Params import M1D, a_star, x1D
 from Kerr_Metric import (
 calculate_Z_1,
@@ -118,9 +119,9 @@ for i, M_C_grams in enumerate(M1D):
       r_isco = calculate_r_isco(M_C_cm, Z_1, Z_2)     
 
       # Physical spatial coordinates: r - radial coordinate; theta - polar coordinate; phi = azimuthal coordinate
-      r_physc = np.linspace(1.001*r_isco, 10.0*M_C_cm, 50)
-      theta_physc = np.linspace(0.1, np.pi - 0.1, 50)
-      phi_physc = np.linspace(0, 2*np.pi, 50)
+      r_physc = np.linspace(1.001*r_isco, 10.0*M_C_cm, 25)
+      theta_physc = np.linspace(0.1, np.pi - 0.1, 25)
+      phi_physc = np.linspace(0, 2*np.pi, 25)
       
       r_code = r_physc / M_C_cm
 
@@ -191,13 +192,13 @@ for i, M_C_grams in enumerate(M1D):
       # Defining the various vector fields
 
       # beta vector (gravitomagnetic potential):
-      beta_vec = np.zeros((3, 50, 50, 50))
+      beta_vec = np.zeros((3, 25, 25, 25))
 
       # v vector (Eularian 3-velocity):
-      v_vec = np.zeros((3, 50, 50, 50))
+      v_vec = np.zeros((3, 25, 25, 25))
 
       # hypermagnetic field B:
-      B_field = np.zeros((3, 50, 50, 50))
+      B_field = np.zeros((3, 25, 25, 25))
 
       # The azimuthal angle is the only one that is affected for both the gravitomagnetic potential and the Eularian 3-velocity
       beta_vec[2] = beta_phi
@@ -208,11 +209,11 @@ for i, M_C_grams in enumerate(M1D):
       dr_phys = r_physc[1] - r_physc[0]
       dt = 0.1*(dr_phys/c)
 
-      iterations = 0
-      max_iterations = 100
+      # Defining the max amount of repeat times
+      max_iterations = 2500
 
-      # Time loop for the actual mechanism- uses above variables to calculate mag field for each step.
-      while iterations < max_iterations:
+      # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
+      for iterations in tqdm(range(max_iterations), desc=f"M={float(M_C_grams):.1e}g, a*={a_star_C: .2f}", leave = False, ncols=100, mininterval=0.5):
          # Calculating the curl of the mag field, used in all 3 lines.
          curl_B = calculate_curl(B_field, r_physc, theta_physc, phi_physc, r3D_phys, theta3D_phys)
 
@@ -242,16 +243,12 @@ for i, M_C_grams in enumerate(M1D):
 
          dB_dt_total = np.clip(line_1 - line_3, -1e15, 1e15)
          B_field = B_field + (dB_dt_total*dt)
-         
 
-         iterations = iterations + 1
-
-
-# Saving the results to a .npz file for later use and data storage.
-
-np.savez('Seed_mag_field.npz',
+      # Saving the results to a .npz file for later use and data storage.
+      np.savez('Seed_mag_field.npz',
          B_field = B_field,
          r_physc = r_physc,
          theta_physc = theta_physc,
          phi_physc = phi_physc,
          e_n_safe = e_n_safe)
+

@@ -4,7 +4,7 @@ import glob
 import os
 
 
-file_list = glob.glob('C:/Users/srini/OneDrive/SF_project_26-27/Results/MRI_dynamo_amps/Test_masses_5_10_15/MRI_dynamo_amp_M*.npz')
+file_list = glob.glob('C:/Users/srini/OneDrive/SF_project_26-27/Results/MRI_dynamo_amps/Test_masses_1e13_1e14_1e15/MRI_dynamo_amp_M*.npz')
 
 schwinger_limit = 4.41e13
 plt.figure(figsize=(10,6))
@@ -30,7 +30,7 @@ for file in file_list:
         label = 'M = 15g'
     else:
         color = 'gray'
-        label = f'm = {M_C_grams}g'
+        label = f'M = {float(M_C_grams):.1e} g'
 
     if label not in labels_added:
         plt.plot(B_max_history, color=color, alpha = 0.6, label=label)
