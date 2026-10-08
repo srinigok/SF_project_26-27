@@ -2,34 +2,23 @@
 # Imports
 import numpy as np
 # kerr metric in boyer-lindquist geometry
-from Params import M1D, a_star, x1D
-from Kerr_Metric import (
-calculate_Z_1,
-calculate_Z_2,
-calculate_r_isco, 
-calculate_x_0,
-calculate_r,
-calculate_delta,
-calculate_sigma,
-calculate_A,
-
-
+from Params import(
+    M3D,
+    x3D,
+    a_star_3D,
+    a_phys_3D,
+    theta,
 )
-
-#-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Arrays, constants, and Conversions
-# ALL UNITS ARE CGS
-# 3D array combining M1D, x1D, and a_star, the masses of the PBHs, the radii of the PBHs, and the angular momenta of the PBHs, respectively.
-M3D, x3D, a_star_3D = np.meshgrid(M1D, x1D, a_star, indexing='ij')
-a_phys_3D = a_star_3D * M3D # the angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
-l = 3.9 # the specific angular momentum of the accreting matter, measuring the amount of matter that falls into the accretion disc vs that which does not.
-n_rel = 3.0 # The polytropic index of the assumed pure hydrogen-ion plasma, which can be used to relate the enthalpy to the electron density and pressure gradients. 
-m_p = 1.67262192e-24 # the mass of a proton in grams, which is used to convert the general density of the enthalpy to the electron density in the assumed pure hydrogen-ion plasma.
-Gamma = 5/3 # the polytropic equation of state factor, which is used to relate the enthalpy to the electron density and pressure gradients in the assumed pure hydrogen-ion plasma. 
-theta = np.pi/2 # angle in radians (boyer-lindquist coordinates)
-k_B = 1.3806e-16 # Boltzmann's constant
-K = 1e-3 # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter. Set high to facilitate the temperature of the accretion disc.
-c = 2.9979e10 # speed of light
+from Kerr_Metric import (
+    calculate_Z_1,
+    calculate_Z_2,
+    calculate_r_isco, 
+    calculate_x_0,
+    calculate_r,
+    calculate_delta,
+    calculate_sigma,
+    calculate_A,
+)
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Running functions
@@ -89,10 +78,11 @@ def calculate_e_p(h, h_density, T_r, c):
 def calculate_e_T(e_n_safe, e_p, k_B):
     e_T = e_p/(e_n_safe*k_B)
     return e_T
-#------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-# Running the functions/where to import from (edited out to avoid additional calculations):
 
-# Enthalpy and gradient calculations.
+#------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+"""
+Where to import/copy paste from.
+Enthalpy and gradient calculations.
 
 # logarithmic and specific enthalpy.
 ln_h = calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A, l)
@@ -111,3 +101,4 @@ e_n_safe = np.where(e_n > 0.0, e_n, 1.0) # to avoid division by zero in the calc
 # electron pressure.
 e_p = calculate_e_p(h, h_density, T_r, c)
 e_T = calculate_e_T(e_n_safe, e_p, k_B)
+"""

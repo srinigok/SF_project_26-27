@@ -1,16 +1,6 @@
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import numpy as np
-# kerr metric in boyer-lindquist geometry
-from Params import M1D, a_star, x1D
-theta = np.pi/2 # angle in radians (boyer-lindquist coordinates)
-
-
-#-------------------------------------------------------------------------------------------------------------------------------------------------------
-# Arrays, constants, and conversions
-# 3D array combining M1D, x1D, and a_star, the masses of the PBHs, the radii of the PBHs, and the angular momenta of the PBHs, respectively.
-M3D, x3D, a_star_3D = np.meshgrid(M1D, x1D, a_star, indexing='ij')
-a_phys_3D = a_star_3D * M3D # the angular momentum in units of mass is defined as the product of mass and the dimensionless angular momentum.
 
 #-------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH

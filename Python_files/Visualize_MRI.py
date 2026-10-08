@@ -4,7 +4,7 @@ import glob
 import os
 
 
-file_list = glob.glob('C:/Users/srini/OneDrive/SF_project_26-27/Results/MRI_dynamo_amps/Test_masses_1e13_1e14_1e15/MRI_dynamo_amp_M*.npz')
+file_list = glob.glob('C:/SF/SF_project_26-27/Results/MRI_dynamo_amps/Test_1000000.0_10000000000.0_5000_25/*.npz')
 
 schwinger_limit = 4.41e13
 plt.figure(figsize=(10,6))
