@@ -34,6 +34,7 @@ from Params import (
     c,
     h_in,
     alpha_visc,
+    time_step_correction
 )
 from Kerr_Metric import (
     calculate_Z_1,
@@ -213,7 +214,7 @@ for i, M_C_grams in enumerate(M1D):
       e_p_max = np.max(e_p)
       e_p_code = e_p/e_p_max
 
-      # G = c = M = 1 units of functions:
+      # G = c = M = 1 units of functions, to keep things normalized and within python's integer limit.
       delta_code = calculate_delta(r3D_code, 1, a_star_C)
       sigma_code = calculate_sigma(r3D_code, 1, a_star_C, theta3D_phys)
       A_code = calculate_A(r3D_code, 1, a_star_C, theta3D_phys, delta_code)
@@ -255,7 +256,8 @@ for i, M_C_grams in enumerate(M1D):
 
       R_code = r3D_code*(np.sin(theta3D_phys))
       eta = calculate_eta(alpha_visc, h_in, Omega, omega, alpha_g, omega_tilde, R_code)
-      B_0 = calculate_B_0(e_p)
+      B_0_CGS = calculate_B_0(e_p)
+      B_0 = B_0_CGS*M_C_cm
       g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
       alpha = calculate_alpha(alpha_visc, h_in, Omega, omega, alpha_g)
       T = calculate_T(alpha_g, B_phi, omega_tilde)
@@ -270,7 +272,7 @@ for i, M_C_grams in enumerate(M1D):
       f_alphag_B_B0 = calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi)
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
-      dt = 1e-4*dr_code
+      dt = time_step_correction*dr_code
 
       Psi = np.zeros_like(r3D_phys)
 

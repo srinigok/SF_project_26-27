@@ -31,7 +31,8 @@ from Params import (
       G,
       c,
       Z,
-      k_B
+      k_B,
+      time_step_correction
 )
 from Kerr_Metric import (
       calculate_Z_1,
@@ -201,7 +202,7 @@ for i, M_C_grams in enumerate(M1D):
       # Time stepping definitions
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
-      dt = 0.1*(dr_phys/c)
+      dt = time_step_correction*(dr_phys/c)
 
       # line 3_in2 calculations- it is a static value so it doesn't need to be in the time loop.
       line_3_in2 = -1.0 * (grad_e_p/(e_n_code*gamma))
@@ -235,7 +236,7 @@ for i, M_C_grams in enumerate(M1D):
          line_3_complete = line_3_out*(line_3_in1 + (line_3_in2*biermann_scale))
          line_3 = calculate_curl(line_3_complete, r_physc, theta_physc, phi_physc, r3D_phys, theta3D_phys)
 
-         dB_dt_total = np.clip(line_1 - line_3, -1e15, 1e15)
+         dB_dt_total = line_1 - line_3
          B_field += (dB_dt_total*dt)
 
       # Saving the results to a .npz file for later use and data storage.

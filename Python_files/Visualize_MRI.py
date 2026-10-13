@@ -19,18 +19,9 @@ for file in file_list:
     print(B_max_history[:5])
     M_C_grams = data['M_C_grams']
 
-    if M_C_grams == 5.0:
-        color = 'blue'
-        label = 'M = 5g'
-    elif M_C_grams == 10.0:
-        color = 'green'
-        label = 'M = 10g'
-    elif M_C_grams == 15.0:
-        color = 'purple'
-        label = 'M = 15g'
-    else:
-        color = 'gray'
-        label = f'M = {float(M_C_grams):.1e} g'
+
+    color = 'gray'
+    label = f'M = {float(M_C_grams):.1e} g'
 
     if label not in labels_added:
         plt.plot(B_max_history, color=color, alpha = 0.6, label=label)

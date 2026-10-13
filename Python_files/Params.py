@@ -1,7 +1,7 @@
+# These are the default global parameters to test the model- if you want to test your own parameters, modify these.
 import numpy as np
-
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
-# these are the default global parameters to test the model- if you want to test your own parameters, modify these.
+
 
 M1D = np.geomspace(1e6, 1e10, num=5) # masses of PBHs - 1D array
 
@@ -19,10 +19,10 @@ n_rel = 3.0                   # The polytropic index of the assumed pure hydroge
 K = 1.0                       # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter.
 m_p = 1.67262192e-24          # the mass of a proton in grams, which is used to convert the general density of the enthalpy to the electron density in the assumed pure hydrogen-ion plasma.
 Gamma = 4/3                   # the polytropic equation of state factor, which is used to relate the enthalpy to the electron density and pressure gradients in the assumed pure hydrogen-ion plasma. 
-theta = np.pi/2               # polar angle in radians (boyer-lindquist coordinates)
-e = 4.803e-10                 # elementary charge in statcoulombs
-G = 6.674e-8                  # gravitational constant
-c = 2.9979e10                 # speed of light
+theta = np.pi/2               # polar angle in radians (boyer-lindquist coordinates).
+e = 4.803e-10                 # elementary charge in statcoulombs.
+G = 6.674e-8                  # gravitational constant.
+c = 2.9979e10                 # speed of light.
 Z = 1.0                       # the ion charge number. Since hydrogen-ion plasma is being used, this is 1.
 k_B = 1.3806e-16              # Boltzmann's constant
 alpha_visc = 0.2              # viscosity parameter of the standard disc.
@@ -31,11 +31,13 @@ schwinger_limit = 4.41e13      # the Schwinger limit, which is the maximum magne
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 """
 These next parameters affect the runtime of the model- 
-higher iterations and resolution will result in better graphs and data, 
+higher iterations and resolution will result in clearer and more accurate graphs and data, 
 at the cost of a higher runtime.
 """
-iterations = 5000 # maximum number of iterations to run the model for
+iterations = 5000 # maximum number of iterations to run the model for.
 
-resolution = 25 # number of grid points in each dimension
+resolution = 25 # number of grid points in each dimension.
+
+time_step_correction = 0.05 # the step correction for the time loops, to avoid exceeding python's integer limit.
 
 
