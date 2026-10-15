@@ -2,16 +2,24 @@ import numpy as np
 import matplotlib.pyplot as plt
 import glob
 import os
+from Params import (
+    M1D,
+    iterations,    
+    resolution,
+)
+overall_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
+folder_name = f"Test_{M1D[0]}_{M1D[-1]}_{iterations}_{resolution}"
+file_dir = os.path.join(overall_path, folder_name)
+file_format = os.path.join(file_dir, "*.npz")
+file_name = glob.glob(file_format)
 
-
-file_list = glob.glob('C:/SF/SF_project_26-27/Results/MRI_dynamo_amps/Test_1000000.0_10000000000.0_5000_25/*.npz')
 
 schwinger_limit = 4.41e13
 plt.figure(figsize=(10,6))
 
 labels_added = set()
 
-for file in file_list:
+for file in file_name:
     data = np.load(file)
     print("loading{file}")
 
@@ -39,3 +47,4 @@ plt.grid(True, which="both", ls="-", alpha = 0.2)
 
 plt.tight_layout()
 plt.show()
+np.savez()

@@ -249,19 +249,17 @@ for i, M_C_grams in enumerate(M1D):
       l = np.where(r3D_phys <= r_isco_code, l_at_isco, l_raw)
       l_tilde = 0.99*l
         
-      # More amplification functions
-
-      
+      # More amplification functions      
       Omega = calculate_Omega(r3D_code, 1, l_tilde, a_star_C, E_tilde)
 
       R_code = r3D_code*(np.sin(theta3D_phys))
       eta = calculate_eta(alpha_visc, h_in, Omega, omega, alpha_g, omega_tilde, R_code)
       B_0_CGS = calculate_B_0(e_p)
       B_0 = B_0_CGS*M_C_cm
-      g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
+      
       alpha = calculate_alpha(alpha_visc, h_in, Omega, omega, alpha_g)
       T = calculate_T(alpha_g, B_phi, omega_tilde)
-      T_0 = np.copy(T, order = 'K', subok = False)
+      T_0 = alpha_g*omega_tilde*B_0
       dr_dtau_part = calculate_dr_dtau_part(r3D_code, E_tilde, a_star_C, 1, l_tilde, delta_code)
       dt_dtau_part = calculate_dt_dtau_part(r3D_code, a_star_C, 1, E_tilde, l_tilde, delta_code)
       u_accr = calculate_u_accr(delta_code, A_code, dr_dtau_part, dt_dtau_part)
@@ -269,7 +267,7 @@ for i, M_C_grams in enumerate(M1D):
       v_p = -1*u_accr*(np.sin(theta3D_phys)*e_rhat + np.cos(theta3D_phys)*e_thetahat)*np.exp(-1*(z_code/h_in)**2)
       
       tau_esc = calculate_tau_esc(Omega)
-      f_alphag_B_B0 = calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi)
+      
       dr_code = r_code[1] - r_code[0]
       dr_phys = r_physc[1] - r_physc[0]
       dt = time_step_correction*dr_code
@@ -283,6 +281,12 @@ for i, M_C_grams in enumerate(M1D):
 
       # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
       for i in tqdm(range(iterations), desc=f"M={float(M_C_grams):.1e}g, a*={a_star_C: .2f}", leave = False, ncols=100, mininterval=0.5):
+          
+          # Defining saturation and quenching factors
+          g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
+          f_alphag_B_B0 = calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi)
+          eta_dynamic = eta*g_alphag_B_B0
+
 
           # Defining gradients
           dPsi_dr, dPsi_dtheta = np.gradient(Psi, r_code, axis=0), np.gradient(Psi, theta_physc, axis=1)
@@ -304,10 +308,10 @@ for i, M_C_grams in enumerate(M1D):
           second_on_left_divergence_r = (alpha_g/omega_tilde**2)*grad_Psi_r*sigma_code*np.sin(theta3D_phys)
           second_on_left_divergence_theta = (alpha_g/omega_tilde**2)*grad_Psi_theta*sigma_code*np.sin(theta3D_phys)
           divergence_term = (np.gradient(second_on_left_divergence_r, r_code, axis=0))/(sigma_code*np.sin(theta3D_phys)) + np.gradient(second_on_left_divergence_theta, theta_physc, axis=1)/(sigma_code*np.sin(theta3D_phys))
-          second_leftP = (eta/gamma)*omega_tilde**2*divergence_term
+          second_leftP = (eta_dynamic/gamma)*omega_tilde**2*divergence_term
 
           # Third left
-          third_leftP = (eta*omega_tilde)/gamma*(v_phi
+          third_leftP = (eta_dynamic*omega_tilde)/gamma*(v_phi
                                                 *((grad_omega_r*grad_Psi_r) + (grad_omega_theta*grad_Psi_theta)) 
                                                 + alpha*g_alphag_B_B0*(grad_Psi_theta*grad_omega_r 
                                                 - grad_Psi_r*grad_omega_theta))
@@ -316,9 +320,9 @@ for i, M_C_grams in enumerate(M1D):
           first_rightP = alpha*g_alphag_B_B0*T
 
           # Second right 
-          second_rightP = ((eta*omega_tilde)/gamma)*((T/alpha_g)*
+          second_rightP = ((eta_dynamic*omega_tilde)/gamma)*((T/alpha_g)*
                                                     ((0*grad_omega_r)+(v_p*grad_omega_theta))
-                                                    + ((eta*omega_tilde)/gamma)*((grad_T_theta*grad_omega_r) - (grad_T_r*grad_omega_theta))/(alpha_g*omega_tilde))
+                                                    + ((eta_dynamic*omega_tilde)/gamma)*((grad_T_theta*grad_omega_r) - (grad_T_r*grad_omega_theta))/(alpha_g*omega_tilde))
 
 
           # Final field and prep for next loop
@@ -335,8 +339,8 @@ for i, M_C_grams in enumerate(M1D):
           # Terms
 
           # First term left
-          first_leftT_divergence_r = (T*v_p)/omega_tilde**2 - eta/(gamma*omega_tilde**2) * grad_T_r * sigma_code*np.sin(theta3D_phys)
-          first_leftT_divergence_theta = (T*0)/omega_tilde**2 - eta/(gamma*omega_tilde**2) * grad_T_theta * sigma_code*np.sin(theta3D_phys)
+          first_leftT_divergence_r = (T*v_p)/omega_tilde**2 - eta_dynamic/(gamma*omega_tilde**2) * grad_T_r * sigma_code*np.sin(theta3D_phys)
+          first_leftT_divergence_theta = (T*0)/omega_tilde**2 - eta_dynamic/(gamma*omega_tilde**2) * grad_T_theta * sigma_code*np.sin(theta3D_phys)
           first_leftT_divergence = np.gradient(first_leftT_divergence_r, r_code, axis=0)/(sigma_code*np.sin(theta3D_phys)) + np.gradient(first_leftT_divergence_theta, theta_physc, axis=1)/(sigma_code*np.sin(theta3D_phys))
           first_leftT = alpha_g*omega_tilde**2*first_leftT_divergence
 
@@ -393,4 +397,4 @@ for i, M_C_grams in enumerate(M1D):
              M_C_grams = M_C_grams,
              a_star_C = a_star_C
              )
-print("Finally the amp is done")
+print("amplification done, nice")

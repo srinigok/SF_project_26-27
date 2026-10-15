@@ -1,13 +1,28 @@
-# These are the default global parameters to test the model- if you want to test your own parameters, modify these.
 import numpy as np
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
+""" 
+These are the arrays of the primordial black hole mass, spin, and radius, the latter two of which are dimensionless. The num = sign at the end of each dataset
+indicates the amount of divisions, or slices, the array is divided into. Higher number counts will lead to higher resolution, more reliable data, and better-
+looking and more accurate graphs, but will also increase the runtime significantly.
+"""
 
+M1D = np.geomspace(1e6, 1e10, num=3) # masses of PBHs - 1D array
 
-M1D = np.geomspace(1e6, 1e10, num=5) # masses of PBHs - 1D array
-
-a_star = np.linspace(0.999, 0.999, num=1) # angular momentum of PBH - 1D array
+a_star = np.linspace(0.001, 0.999, num=3) # angular momentum of PBH - 1D array
 
 x1D = np.geomspace(1 + 0.001, 10.0, num=500) # radii of PBHs - 1D array
+
+#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+""" 
+These next parameters affect the runtime of the model as well- 
+higher iterations and resolution will result in clearer and more accurate graphs and data, 
+at the cost of a higher runtime. 
+"""
+iterations = 5000 # maximum number of iterations to run the model for.
+
+resolution = 25 # number of grid points in each dimension.
+
+time_step_correction = 0.05 # the step correction for the time loops, to avoid exceeding python's integer limit.
 
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # these are constants used throughout the model, as well as their definitions.
@@ -28,16 +43,6 @@ k_B = 1.3806e-16              # Boltzmann's constant
 alpha_visc = 0.2              # viscosity parameter of the standard disc.
 h_in = 0.5                    # height of the disc.
 schwinger_limit = 4.41e13      # the Schwinger limit, which is the maximum magnetic field strength that can be generated before quantum electrodynamics effects become significant.
-#-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-"""
-These next parameters affect the runtime of the model- 
-higher iterations and resolution will result in clearer and more accurate graphs and data, 
-at the cost of a higher runtime.
-"""
-iterations = 5000 # maximum number of iterations to run the model for.
 
-resolution = 25 # number of grid points in each dimension.
-
-time_step_correction = 0.05 # the step correction for the time loops, to avoid exceeding python's integer limit.
 
 

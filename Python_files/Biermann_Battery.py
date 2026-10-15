@@ -236,7 +236,7 @@ for i, M_C_grams in enumerate(M1D):
          line_3_complete = line_3_out*(line_3_in1 + (line_3_in2*biermann_scale))
          line_3 = calculate_curl(line_3_complete, r_physc, theta_physc, phi_physc, r3D_phys, theta3D_phys)
 
-         dB_dt_total = line_1 - line_3
+         dB_dt_total = np.clip(line_1 - line_3, -1e37, 1e37)
          B_field += (dB_dt_total*dt)
 
       # Saving the results to a .npz file for later use and data storage.
@@ -251,5 +251,5 @@ for i, M_C_grams in enumerate(M1D):
          theta_physc = theta_physc,
          phi_physc = phi_physc,
          e_n_safe = e_n_safe)
-      print("seed done, nice")
+print("seeds done, nice")
 
