@@ -35,7 +35,7 @@ x3D_out = np.where(x3D > x_0, x3D, np.nan)
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
 def calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A,  l):
-    first_term_sqrt = ((1 + 4*l**2*sigma**2*delta)/((A*np.sin(theta))**2))
+    first_term_sqrt = (1 + (4*l**2*sigma**2*delta)/((A*np.sin(theta))**2))
     first_term_sqrt_safe = np.where(first_term_sqrt>0, first_term_sqrt, 0)
     first_term_denominator = (sigma*delta)/A
     first_term_denominator_safe = np.where(first_term_denominator>0, first_term_denominator, 1)
@@ -53,7 +53,7 @@ def calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A,  l):
     
     third_term = ((2*a_phys_3D*M3D*r*l)/(A))
     fourth_term = (1/2)*np.log((1 + np.sqrt(1 + 4*l**2*r_isco**2*((r_isco**2 - 2*M3D*r_isco + a_phys_3D**2)/((r_isco**3 + r_isco*a_phys_3D**2+2*M3D*a_phys_3D**2)**2))))/
-                              (r_isco*(r_isco**2 - 2*M3D*r_isco + a_phys_3D**2)))
+                              (r_isco*(r_isco**2 - 2*M3D*r_isco + a_phys_3D**2)/(r_isco**3 + r_isco*a_phys_3D**2 + 2*M3D*a_phys_3D**2)))
     fifth_term = (1/2)*np.sqrt(1 + (4*l**2*r_isco**2*(r_isco**2 - 2*M3D*r_isco + a_phys_3D**2))/
                             ((r_isco**3 + r_isco*a_phys_3D**2 + 2*M3D*a_phys_3D**2)**2))
     sixth_term = l*((2*a_phys_3D*M3D)/(r_isco**3 + r_isco*a_phys_3D**2 + 2*M3D*a_phys_3D**2))
