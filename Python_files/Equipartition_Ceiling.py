@@ -1,13 +1,38 @@
+
+# This was basically a test file to find the equipartition ceiling, its not really needed for the rest of the code.
+
 import numpy as np
-from Params import G, c, resolution, l, n_rel, K, schwinger_limit, m_p
-from Kerr_Metric import calculate_Z_1, calculate_Z_2, calculate_r_isco, calculate_delta, calculate_sigma, calculate_A
-from Fishbone_Moncrief import calculate_ln_h, calculate_h, calculate_h_density, calculate_T_r, calculate_e_p
+from Params import (
+    G, 
+    c, 
+    resolution,
+    n_rel, 
+    K, 
+    schwinger_limit,
+    m_p
+)
+from Kerr_Metric import (
+    calculate_Z_1, 
+    calculate_Z_2, 
+    calculate_r_isco, 
+    calculate_delta, 
+    calculate_sigma, 
+    calculate_A
+)
+from Fishbone_Moncrief import (
+    calculate_ln_h, 
+    calculate_h, 
+    calculate_h_density, 
+    calculate_T_r, 
+    calculate_e_p,
+    calculate_l
+)
 
 M_C_grams = 1e7
 a_star_C = 0.999
 
 M_C_cm = M_C_grams * (G/c**2)
-l_code = l 
+l_code = calculate_l(r_code, a_phys_3D, M_C_cm)
 
 Z_1 = calculate_Z_1(a_star_C)
 Z_2 = calculate_Z_2(a_star_C, Z_1)

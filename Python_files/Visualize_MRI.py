@@ -21,7 +21,7 @@ labels_added = set()
 
 for file in file_name:
     data = np.load(file)
-    print("loading{file}")
+    print(f"loading{file}")
 
     B_max_history = data['B_max_history']
     print(B_max_history[:5])
@@ -47,4 +47,4 @@ plt.grid(True, which="both", ls="-", alpha = 0.2)
 
 plt.tight_layout()
 plt.show()
-np.savez()
+

@@ -1,3 +1,6 @@
+#------------------------------------------------------------------------------
+# Runs everything
+
 import subprocess
 
 print("started biermann battery")
