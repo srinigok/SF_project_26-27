@@ -7,9 +7,9 @@ looking and more accurate graphs, but will also increase the runtime significant
 due to the logarithmic scaling, the angular momentums are divided into 
 """
 
-M1D = np.geomspace(1e4, 1e11, num=15) # masses of PBHs - 1D array - logarithmic interval
+M1D = np.geomspace(1e4, 1e11, num=8) # masses of PBHs - 1D array - logarithmic interval
 
-a_star = np.linspace(0.001, 0.999, num=7) # angular momentum of PBH - 1D array - linear interval
+a_star = np.linspace(0.001, 0.999, num=5) # angular momentum of PBH - 1D array - linear interval
 
 x1D = np.geomspace(1 + 0.001, 10.0, num=500) # radii of PBHs - 1D array - logarithmic interval
 
@@ -19,7 +19,7 @@ These next parameters affect the runtime of the model as well-
 higher iterations and resolution will result in clearer and more accurate graphs and data, 
 at the cost of a higher runtime. 
 """
-iterations = 30000 # maximum number of iterations to run the model for.
+iterations = 25000 # maximum number of iterations to run the model for.
 
 resolution = 25 # number of grid points in each dimension.
 
