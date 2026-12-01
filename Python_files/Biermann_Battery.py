@@ -18,6 +18,7 @@ sigma (Khanna's paper)^2 = A (kerr metric)
 import os
 import numpy as np
 from tqdm import tqdm
+from numba import njit
 from Params import (
       M1D,
       a_star, 
@@ -44,7 +45,6 @@ from Kerr_Metric import (
       calculate_g_rr,
       calculate_g_thetatheta,
       calculate_g_phiphi,
-      calculate_g_ttheta,
       calculate_g_tphi
 )
 from Fishbone_Moncrief import (
@@ -61,18 +61,23 @@ from Fishbone_Moncrief import (
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
 # Calculation blocks for alpha_g, beta_phi, Omega, v_phi, and gamma (scalar and vector quantities)
+ 
 def calculate_alpha_g(sigma, A, delta):
          alpha_g = ((np.sqrt(sigma))/np.sqrt(A))*np.sqrt(delta)
          return alpha_g
+ 
 def calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A):
          beta_phi = ((-1*((2*a_C_cm*M_C_cm*r3D_phys))/A))
          return beta_phi
+ 
 def calculate_Omega(g_tphi, l, g_tt, g_phiphi):
          Omega = -1*(g_tphi + l*g_tt)/(g_phiphi + l*g_tphi)
          return Omega
+ 
 def calculate_v_phi(Omega, beta_phi, alpha_g, g_phiphi):
          v_phi = ((Omega + beta_phi)*np.sqrt(g_phiphi))/(alpha_g)
          return v_phi
+ 
 def calculate_gamma(v_phi):
          gamma = 1.0 / (np.sqrt(1 - v_phi**2))
          return gamma
@@ -136,7 +141,6 @@ if __name__ == "__main__":
                   g_rr = calculate_g_rr(sigma, delta)
                   g_thetatheta = calculate_g_thetatheta(sigma)
                   g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
-                  g_ttheta = calculate_g_ttheta(M_C_cm, r3D_phys, a_C_cm, theta3D_phys, sigma)
                   g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
 
                   delta_code = calculate_delta(r3D_code, 1.0, a_star_C)

@@ -22,6 +22,7 @@ for cross products: (A ⨯ e_phihat) · B = A_theta * B_r - A_r * B_theta
 import os
 import numpy as np
 from tqdm import tqdm
+from numba import njit
 from Params import (
     M1D,
     a_star, 
@@ -33,7 +34,9 @@ from Params import (
     c,
     h_in,
     alpha_visc,
-    time_step_correction
+    time_step_correction,
+    k_B,
+    m_p
 )
 from Kerr_Metric import (
     calculate_Z_1,
@@ -46,7 +49,6 @@ from Kerr_Metric import (
     calculate_g_rr,
     calculate_g_thetatheta,
     calculate_g_phiphi,
-    calculate_g_ttheta,
     calculate_g_tphi
 )
 from Fishbone_Moncrief import (
@@ -55,6 +57,8 @@ from Fishbone_Moncrief import (
     calculate_h_density,
     calculate_T_r,
     calculate_e_p,
+    calculate_e_T,
+    calculate_e_n,
     calculate_l
 )
 from Biermann_Battery import (
@@ -66,46 +70,58 @@ from Biermann_Battery import (
 )
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
+ 
 def calculate_e_rhat(delta, sigma):
     e_rhat = np.sqrt(delta)/np.sqrt(sigma)
     return e_rhat
+ 
 def calculate_e_thetahat(sigma):
     e_thetahat = 1/np.sqrt(sigma)
     return e_thetahat
+ 
 def calculate_e_phihat(omega_tilde):
     e_phihat = 1/omega_tilde
     return e_phihat
+ 
 def calculate_omega_tilde(A, sigma, theta3D):
     omega_tilde = (np.sqrt(A)/np.sqrt(sigma))*np.sin(theta3D)
     return omega_tilde
+ 
 def calculate_E_tilde(r3D_phys, M3D, a_phys_3D):
     top = (r3D_phys)**(1.5) - 2*M3D*np.sqrt(r3D_phys) + a_phys_3D*np.sqrt(M3D)
     bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D))
     E_tilde = top/bottom
     return E_tilde
+ 
 def calculate_l_circ(r3D_phys, M3D, a_phys_3D):
     top = np.sqrt(M3D)*(r3D_phys**2 - 2*a_phys_3D*np.sqrt(M3D)*np.sqrt(r3D_phys) + a_phys_3D**2)
     bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D))
     l = (top)/(bottom)
     return l
+ 
 def calculate_Omega(r3D_phys, M3D, l_tilde, a_phys_3D, E_tilde):
     Omega = ((r3D_phys-2*M3D)*l_tilde + 2*a_phys_3D*M3D*E_tilde)/((r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)*E_tilde - 2*a_phys_3D*M3D*l_tilde)
     return Omega
+ 
 def calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R):
     eta = alpha_visc*H**2*((Omega - omega)/(alpha_g))*((omega_tilde)/(R))
     return eta
+ 
 def calculate_B_0(e_p):
     B_0 = np.sqrt(8*np.pi*e_p)
     return B_0
 def calculate_g_alphag_B_B0(alpha_g, B_field, B_0):
     g_alpha_B_B0 = 1/(1+((alpha_g*np.linalg.norm(B_field, axis=0))/B_0)**2)
     return g_alpha_B_B0
+ 
 def calculate_alpha(alpha_visc, H, Omega, omega, alpha_g):
     alpha = 3*alpha_visc*H*((Omega - omega)/(alpha_g))
     return alpha
+ 
 def calculate_T(alpha_g, B_phi, omega_tilde):
     T = alpha_g*omega_tilde*B_phi
     return T
+   
 def calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta):
     inside_sqrt = (
     E_tilde**2*(r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)
@@ -116,20 +132,22 @@ def calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta):
     inside_sqrt_safe = np.maximum(inside_sqrt, 0)
     dr_dtau_part = np.sqrt(inside_sqrt_safe)/(np.sqrt(r3D_phys**3))
     return dr_dtau_part
+ 
 def calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta):
     dt_dtau_part = ((r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)
     * E_tilde - 2*a_phys_3D*M3D*l_tilde)/(r3D_phys*delta)
     return dt_dtau_part
+ 
 def calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part):
     u_accr = (np.sqrt(A)/delta)*(dr_dtau_part/dt_dtau_part)
     return u_accr
-def calculate_v_p(u_accr, e_rhat, e_thetahat, theta3D_phys, H):
-    z = r3D_phys*np.cos(theta3D_phys)
-    v_p = -1*u_accr*(np.sin(theta3D_phys)*e_rhat + np.cos(theta3D_phys)*e_thetahat)*np.exp(-1*(z/H)**2)
-    return v_p
+ 
+
+ 
 def calculate_omega(beta_phi):
     omega = -1*beta_phi
     return omega
+ 
 def calculate_tau_esc(Omega):
     tau_esc = (2*np.pi)/Omega
     return tau_esc
@@ -157,7 +175,7 @@ for i, M_C_grams in enumerate(M1D):
       # Defining the properties for the PBH in CGS units.
       a_C_cm = a_star_C*M_C_cm
       H = h_in*M_C_cm
-      H_code = h_in * r3D_code
+      
 
       # r_isco definition.
       Z_1 = calculate_Z_1(a_star_C)
@@ -192,13 +210,14 @@ for i, M_C_grams in enumerate(M1D):
       g_rr = calculate_g_rr(sigma, delta)
       g_thetatheta = calculate_g_thetatheta(sigma)
       g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
-      g_ttheta = calculate_g_ttheta(M_C_cm, r3D_phys, a_C_cm, theta3D_phys, sigma)
       g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
 
       # G = c = M = 1 units of functions, to keep things normalized and within python's integer limit.
       delta_code = calculate_delta(r3D_code, 1, a_star_C)
       sigma_code = calculate_sigma(r3D_code, 1, a_star_C, theta3D_phys)
       A_code = calculate_A(r3D_code, 1, a_star_C, theta3D_phys, delta_code)
+
+      H_code = h_in * r3D_code
 
       ln_h = calculate_ln_h(r_in_code, a_star_C, 1.0, r3D_code, theta3D_phys, delta_code, sigma_code, A_code, l_code)
       h = calculate_h(ln_h)
@@ -209,7 +228,11 @@ for i, M_C_grams in enumerate(M1D):
       e_p = calculate_e_p(h, h_density, T_r, c) * ((1e11/M_C_grams)**2)**(4/3) #mass/pressure scaling factor
       p_floor = np.max(e_p)*1e-6
       e_p = np.where(e_p > p_floor, e_p, p_floor)
-
+      e_n = calculate_e_n(h_density, m_p)*(1e11/M_C_grams)**2
+      n_floor = np.max(e_n)*1e-6
+      e_n = np.where(e_n > n_floor, e_n, n_floor)
+      e_T = calculate_e_T(e_n, e_p, k_B)
+      
       # Running the Biermann battery functions
       beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
       alpha_g = calculate_alpha_g(sigma, A, delta)
@@ -259,7 +282,7 @@ for i, M_C_grams in enumerate(M1D):
 
       R_code = r3D_code*(np.sin(theta3D_phys))
       eta = calculate_eta(alpha_visc, H_code, Omega, omega, alpha_g, omega_tilde, R_code)
-      eta_dynamic = eta*g_alphag_B_B0
+      
       B_0_CGS = calculate_B_0(e_p)
       B_0 = B_0_CGS*M_C_cm
       
@@ -292,7 +315,8 @@ for i, M_C_grams in enumerate(M1D):
           # Defining saturation and quenching factors
           g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)
           f_alphag_B_B0 = calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi)
-          
+
+          eta_dynamic = eta*np.maximum(g_alphag_B_B0, 0.05)
 
 
           # Defining gradients
@@ -364,7 +388,9 @@ for i, M_C_grams in enumerate(M1D):
           second_rightT = alpha_g*omega_tilde**2*second_rightT_divergence
 
           # Third term right
-          third_rightT = (T_0/tau_esc) * f_alphag_B_B0
+          third_rightT_raw = (T_0/tau_esc) * f_alphag_B_B0
+          damping_factor = np.abs(T)/dt
+          third_rightT = np.clip(third_rightT_raw, -1*damping_factor, damping_factor)
 
           # Final field and prep for next loop
           toroidal_field = np.clip(first_rightT - second_rightT + third_rightT - first_leftT, -1e100, 1e100)
@@ -399,10 +425,18 @@ for i, M_C_grams in enumerate(M1D):
       np.savez(MRI_full_path,
              B_max_history = B_max_history_CGS,
              B_field = B_field_final_CGS,
+             M_C_grams = M_C_grams,
+             a_star_C = a_star_C,
              e_p = e_p,
+             e_T = e_T,
+             e_n = e_n,
              r_physc = r_physc,
              theta_physc = theta_physc,
-             M_C_grams = M_C_grams,
-             a_star_C = a_star_C
-             )
+             Psi_phys = Psi/M_C_cm,
+             omega_tilde = omega_tilde,
+             sigma_phys = sigma,
+             dt_phys = dt*(M_C_cm/c)
+             
+
+      )
 print("amplification done, nice")

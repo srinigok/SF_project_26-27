@@ -7,9 +7,9 @@ looking and more accurate graphs, but will also increase the runtime significant
 due to the logarithmic scaling, the angular momentums are divided into 
 """
 
-M1D = np.geomspace(1e5, 1e5, num=1) # masses of PBHs - 1D array - logarithmic interval
+M1D = np.geomspace(1e4, 1e11, num=15) # masses of PBHs - 1D array - logarithmic interval
 
-a_star = np.linspace(0.999, 0.999, num=1) # angular momentum of PBH - 1D array - linear interval
+a_star = np.linspace(0.001, 0.999, num=7) # angular momentum of PBH - 1D array - linear interval
 
 x1D = np.geomspace(1 + 0.001, 10.0, num=500) # radii of PBHs - 1D array - logarithmic interval
 
@@ -19,7 +19,7 @@ These next parameters affect the runtime of the model as well-
 higher iterations and resolution will result in clearer and more accurate graphs and data, 
 at the cost of a higher runtime. 
 """
-iterations = 15000 # maximum number of iterations to run the model for.
+iterations = 30000 # maximum number of iterations to run the model for.
 
 resolution = 25 # number of grid points in each dimension.
 
@@ -43,5 +43,11 @@ Z = 1.0                       # the ion charge number. Since hydrogen-ion plasma
 k_B = 1.3806e-16              # Boltzmann's constant
 alpha_visc = 0.2              # viscosity parameter of the standard disc.
 h_in = 0.5                    # height of the disc.
-schwinger_limit = 4.41e13      # the Schwinger limit, which is the maximum magnetic field strength that can be generated before quantum electrodynamics effects become significant.
-
+schwinger_limit = 4.41e13     # the Schwinger limit, which is the maximum magnetic field strength that can be generated before quantum electrodynamics effects become significant.
+h_bar = 1.054571817e-27       # reduced Planck's constant in erg*s.
+m_e_erg = 8.18710565e-7       # electron rest mass energy in erg.
+alpha_em = 1.0/137.036        # fine structure constant, which is a dimensionless physical constant characterizing the strength of the electromagnetic interaction between elementary charged particles.
+C_anomaly = 1.0               # (U(1)) the anomaly coefficient, which is a dimensionless constant that characterizes the strength of the chiral anomaly in quantum field theory.       
+G_F_erg = 1.43585e-49         # Fermi coupling constant in erg*cm^3.
+zeta_3 = 1.202056903159594285 # Riemann zeta function evaluated at 3, known as Apéry's constant, used for a normalization factor when integrating the planck distribution over all photons.
+C_sph = 28/79                 # Sphaleron conversion factor - to account for sphaleron transitions in the early universe. Can be replaced with a differential system for higher accuracy, however this is a fairly accurate approximation for the time being.
