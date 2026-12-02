@@ -52,6 +52,9 @@ plt.ylabel('Max field strength in Gauss')
 plt.legend(loc = 'upper left')
 plt.grid(True, which = "both", ls = "-", alpha = 0.2)
 
+
+save_path = os.path.join(file_dir, f"B_max_evolution_{M1D[0]:.1e}_{M1D[-1]:.1e}_{iterations}_{resolution}.png")
+
 plt.tight_layout()
-plt.show()
+plt.savefig(save_path.replace('.png', '.pdf'), bbox_inches='tight')
 
