@@ -2,15 +2,15 @@ import numpy as np
 import matplotlib.pyplot as plt
 import glob
 import os
-import itertools
 from Params import (
     M1D,
+    a_star,
     iterations,    
     resolution,
 )
 from Photon_decay_chiral import B_field
 overall_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
-folder_name = f"Test_{M1D[0] :.1e}_{M1D[-1] :.1e}_{iterations}_{resolution}"
+folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
 file_dir = os.path.join(overall_path, folder_name)
 file_format = os.path.join(file_dir, "*.npz")
 file_name = glob.glob(file_format)
