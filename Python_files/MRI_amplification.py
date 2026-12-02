@@ -165,7 +165,7 @@ if __name__ == "__main__":
             # Loading file from Biermann_Battery.py
 
             overall_path = "C:/SF/SF_project_26-27/Results/Seed_fields"
-            folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.3e}_{a_star[-1] :.3e}_{len(a_star)}_{iterations}_{resolution}"
+            folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
             seed_dir = os.path.join(overall_path, folder_name)
             seed_name = f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{iterations}_{resolution}.npz"
             seed_path = os.path.join(seed_dir, seed_name)
@@ -418,10 +418,10 @@ if __name__ == "__main__":
             B_field_final_CGS = B_field/M_C_cm
             B_max_history_CGS = np.array(B_max_history)/M_C_cm
             MRI_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
-            MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
+            MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
             MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
             os.makedirs(MRI_folder_full, exist_ok=True)
-            MRI_full_path = os.path.join(MRI_folder_full, f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{len(a_star_C)}_{iterations}_{resolution}.npz")
+            MRI_full_path = os.path.join(MRI_folder_full, f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}.npz")
             np.savez(MRI_full_path,
                     B_max_history = B_max_history_CGS,
                     B_field = B_field_final_CGS,
