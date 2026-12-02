@@ -19,7 +19,7 @@ schwinger_limit = 4.41e13
 plt.figure(figsize=(10,6))
 
 cmap = plt.get_cmap('inferno')
-colors = iter(cmap(np.linspace(0.1, 0.85, len(file_name))))
+colors = iter(cmap(np.linspace(0.1, 0.85, len(M1D))))
 label_colors = {}
 
 for file in file_name:

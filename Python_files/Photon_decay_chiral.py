@@ -23,7 +23,11 @@ file_dir = os.path.join(overall_path, folder_name)
 file_format = os.path.join(file_dir, "*.npz")
 file_name = glob.glob(file_format)
 
-closest_mass_to_Beta = None
+target_Beta = 6e-10
+min_difference = float('inf')
+best_M = None
+best_a_star = None
+best_Beta = None
 
 for file in file_name:
     data = np.load(file)
@@ -38,6 +42,7 @@ for file in file_name:
     e_p = data['e_p']
     e_T = data['e_T'][:, :, 0]
     e_n = data['e_n']
+    e_n_2d = e_n[:, :, 0]
     r_physc = data['r_physc']
     theta_physc = data['theta_physc']
     Psi_phys = data['Psi_phys'][:, :, 0]
@@ -58,7 +63,7 @@ for file in file_name:
     dN_L = (C_anomaly*alpha_em)/(np.pi*h_bar*c) * np.abs(np.sum(2*A_phihat*B_phi*d_V_2d))
 
     # Scalar photon density n_gamma and cosmic PBH density n_PBH
-    T_mean = np.mean(e_T)
+    T_mean = np.mean(e_T[e_n_2d > np.min(e_n_2d) * 1.01])
     n_gamma = (2*zeta_3)/(np.pi**2) * ((k_B*T_mean/(h_bar*c)))**3
     t_form = 10**(-23) * (M_C_grams/10**(15))
     Beta_PBH = 10**(-5)/M_C_grams
@@ -67,6 +72,10 @@ for file in file_name:
     # Final Baryon-to-Photon Ratio!
     Beta = C_sph*(dN_L * n_PBH)/(n_gamma)
 
-    if Beta == 6e-10 or (6e-10 - 100) < (6e-10 + 100):
-        closest_mass_to_Beta = M_C_grams
-print(f"The closest mass and spin combintation out of the tested masses and spins to the current asymmetry ratio is {M_C_grams :.5e} grams with a spin value of {a_star_C}. It had a Beta value of {Beta :.5e}." )
+    diff = abs(Beta - target_Beta)
+    if diff < min_difference and Beta > 0:
+        min_difference = diff
+        best_M = float(M_C_grams)
+        best_a_star = float(a_star_C)
+        best_Beta = float(Beta)
+print(f"The closest mass and spin combintation out of the tested masses and spins to the current asymmetry ratio is {best_M :.5e} grams with a spin value of {best_a_star}. It had a Beta value of {best_Beta :.5e}." )
