@@ -39,6 +39,8 @@ for file in file_name:
     else:
         plt.plot(B_max_history, color=label_colors[label], alpha=0.6)
 
+    
+
 plt.axhline(y=schwinger_limit, color='cyan', linestyle='--', linewidth=2, label='Schwinger Limit')
 
 
