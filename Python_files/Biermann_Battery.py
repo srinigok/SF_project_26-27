@@ -268,7 +268,7 @@ if __name__ == "__main__":
 
                   # Saving the results to a .npz file for later use and data storage.
                   overall_path = "C:/SF/SF_project_26-27/Results/Seed_fields"
-                  folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{len(a_star_C)}_{iterations}_{resolution}"
+                  folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.3e}_{a_star[-1] :.3e}_{len(a_star)}_{iterations}_{resolution}"
                   new_folder_full = os.path.join(overall_path, folder_name)
                   os.makedirs(new_folder_full, exist_ok=True)
                   full_path = os.path.join(new_folder_full, f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{iterations}_{resolution}.npz")
