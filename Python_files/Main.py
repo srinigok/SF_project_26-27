@@ -17,5 +17,5 @@ print("finished visualization")
 
 print("started chiral postprocessing and final calc")
 subprocess.run(["python", "Photon_decay_chiral.py"], check=True)
-print("SF done! excellent job.")
+print("Simulation done! Excellent job.")
 
