@@ -67,6 +67,6 @@ for file in file_name:
     # Final Baryon-to-Photon Ratio!
     Beta = C_sph*(dN_L * n_PBH)/(n_gamma)
 
-    if Beta == 6e-10 or (6e-10 - 10) < (6e+10):
+    if Beta == 6e-10 or (6e-10 - 100) < (6e-10 + 100):
         closest_mass_to_Beta = M_C_grams
 print(f"The closest mass and spin combintation out of the tested masses and spins to the current asymmetry ratio is {M_C_grams :.5e} grams with a spin value of {a_star_C}. It had a Beta value of {Beta :.5e}." )
