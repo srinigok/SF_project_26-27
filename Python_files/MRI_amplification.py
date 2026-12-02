@@ -418,7 +418,7 @@ for i, M_C_grams in enumerate(M1D):
       B_field_final_CGS = B_field/M_C_cm
       B_max_history_CGS = np.array(B_max_history)/M_C_cm
       MRI_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
-      MRI_folder_name = f"Test_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{len(a_star_C)}_{iterations}_{resolution}"
+      MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{len(a_star_C)}_{iterations}_{resolution}"
       MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
       os.makedirs(MRI_folder_full, exist_ok=True)
       MRI_full_path = os.path.join(MRI_folder_full, f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{len(a_star_C)}_{iterations}_{resolution}.npz")
