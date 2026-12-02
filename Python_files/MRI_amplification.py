@@ -165,7 +165,7 @@ for i, M_C_grams in enumerate(M1D):
       # Loading file from Biermann_Battery.py
 
       overall_path = "C:/SF/SF_project_26-27/Results/Seed_fields"
-      folder_name = f"Test_{M1D[0]}_{M1D[-1]}_{iterations}_{resolution}"
+      folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star_C :.2f}_{len(a_star_C)}_{iterations}_{resolution}"
       seed_dir = os.path.join(overall_path, folder_name)
       seed_name = f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{iterations}_{resolution}.npz"
       seed_path = os.path.join(seed_dir, seed_name)
