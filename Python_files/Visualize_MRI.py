@@ -8,7 +8,7 @@ from Params import (
     iterations,    
     resolution,
 )
-from Photon_decay_chiral import B_field
+
 overall_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
 folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
 file_dir = os.path.join(overall_path, folder_name)
