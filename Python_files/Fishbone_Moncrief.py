@@ -91,27 +91,3 @@ def calculate_e_p(h, h_density, T_r, c):
 def calculate_e_T(e_n_safe, e_p, k_B):
     e_T = e_p/(e_n_safe*k_B)
     return e_T
-
-#------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-"""
-Where to import/copy paste from.
-Enthalpy and gradient calculations.
-
-# logarithmic and specific enthalpy.
-ln_h = calculate_ln_h(r_isco, a_phys_3D, M3D, r, theta, delta, sigma, A, l)
-h = calculate_h(ln_h)
-
-# Density of the enthalpy gas.
-h_density = calculate_h_density(h, n_rel, K)
-
-# Temperature ratio- used to calculate the electron pressure.
-T_r = calculate_T_r(x3D) 
-
-# electron number density.
-e_n = calculate_e_n(h_density, m_p)
-e_n_safe = np.where(e_n > 0.0, e_n, 1.0) # to avoid division by zero in the calculation of e_T
-
-# electron pressure.
-e_p = calculate_e_p(h, h_density, T_r, c)
-e_T = calculate_e_T(e_n_safe, e_p, k_B)
-"""
