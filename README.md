@@ -71,6 +71,14 @@ pip install numpy scipy matplotlib tqdm numba
 
 ---
 
+## Licensing
+
+- Source code in this repository is licensed under the MIT License. See `LICENSE`.
+- Generated data files (`.npz`) under `Results/` are licensed under Creative Commons Attribution 4.0 International (CC BY 4.0). See `DATA_LICENSE`.
+- Zenodo metadata in `.zenodo.json` reflects this code/data license split.
+
+---
+
 ## `Params.py` Reference
 
 ### Sweep & Runtime Settings

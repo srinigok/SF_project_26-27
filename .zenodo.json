@@ -16,5 +16,7 @@
     "chiral anomaly",
     "MRI dynamo"
   ],
-  "access_right": "open"
+  "access_right": "open",
+  "license": "MIT",
+  "notes": "Software source code is licensed under MIT. Generated .npz data files are licensed under CC-BY-4.0."
 }
