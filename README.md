@@ -26,7 +26,7 @@ The simulation tests whether relativistic accretion disks around subatomic Kerr 
    Loads the Biermann seed field and evolves the coupled poloidal flux ($\Psi$) and toroidal field ($T, B_\phi$) under the mean-field $\alpha\Omega$ dynamo, including turbulent magnetic diffusivity ($\eta$), $\alpha$-quenching, and flux escape ($\tau_{\text{esc}}$) up to the equipartition ceiling ($B_0 = \sqrt{8\pi p_e}$).
 4. **`Photon_decay_chiral.py`**  
    Integrates the magnetic helicity density ($2 A_{\hat{\phi}} B_\phi$) across the 2D poloidal plane using the chiral anomaly conservation law ($\mathcal{I} = n_5 + \frac{C\alpha}{\pi}\mathcal{H} = 0$), scales by the Carr-Hawking cosmic PBH number density and electroweak sphaleron conversion factor ($28/79$), and prints the $(M, a^*)$ combination closest to $\beta = 6 \times 10^{-10}$.
-5. **`Visualize_results.py` (or `Visualize_MRI.py`)**  
+5. **`Visualize_results.py`
    Reads the saved `.npz` outputs and exports 6 PDF plots: $B_{\max}$ time evolution, a 2D $(M, a^*)$ heatmap of $\beta$, 1D scaling curves by spin, vertical poloidal cross-sections of temperature and magnetic helicity, an equatorial spiral streamline map, and a 3D torus/field plot (see [visualizations](#visualizations))
 
 ---
