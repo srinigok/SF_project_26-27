@@ -18,6 +18,7 @@ from Params import (
     k_B,
     m_p
 )
+
 from Kerr_Metric import (
     calculate_Z_1,
     calculate_Z_2,
@@ -31,6 +32,7 @@ from Kerr_Metric import (
     calculate_g_phiphi,
     calculate_g_tphi
 )
+
 from Fishbone_Moncrief import (
     calculate_ln_h,
     calculate_h,
@@ -41,6 +43,7 @@ from Fishbone_Moncrief import (
     calculate_e_n,
     calculate_l
 )
+
 from Biermann_Battery import (
     calculate_alpha_g,
     calculate_beta_phi,
@@ -48,46 +51,59 @@ from Biermann_Battery import (
     calculate_v_phi,
     calculate_Omega as calculate_Omega_Biermann
 )
+from Paths import SEED_FIELDS_DIR, MRI_DYNAMO_DIR
+
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
  
 def calculate_e_rhat(delta, sigma):
     e_rhat = np.sqrt(delta)/np.sqrt(sigma)
     return e_rhat
+
 def calculate_e_thetahat(sigma):
     e_thetahat = 1/np.sqrt(sigma)
     return e_thetahat
+
 def calculate_omega_tilde(A, sigma, theta3D):
     omega_tilde = (np.sqrt(A)/np.sqrt(sigma))*np.sin(theta3D)
     return omega_tilde
+
 def calculate_E_tilde(r3D_phys, M3D, a_phys_3D):
     top = (r3D_phys)**(1.5) - 2*M3D*np.sqrt(r3D_phys) + a_phys_3D*np.sqrt(M3D)
     bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D))
     E_tilde = top/bottom
     return E_tilde
+
 def calculate_l_circ(r3D_phys, M3D, a_phys_3D):
     top = np.sqrt(M3D)*(r3D_phys**2 - 2*a_phys_3D*np.sqrt(M3D)*np.sqrt(r3D_phys) + a_phys_3D**2)
     bottom = r3D_phys**(0.75) * np.sqrt(r3D_phys**(1.5) - 3*M3D*np.sqrt(r3D_phys) + 2*a_phys_3D*np.sqrt(M3D))
     l = (top)/(bottom)
     return l
+
 def calculate_Omega(r3D_phys, M3D, l_tilde, a_phys_3D, E_tilde):
     Omega = ((r3D_phys-2*M3D)*l_tilde + 2*a_phys_3D*M3D*E_tilde)/((r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)*E_tilde - 2*a_phys_3D*M3D*l_tilde)
     return Omega
+
 def calculate_eta(alpha_visc, H, Omega, omega, alpha_g, omega_tilde, R):
     eta = alpha_visc*H**2*((Omega - omega)/(alpha_g))*((omega_tilde)/(R))
     return eta
+
 def calculate_B_0(e_p):
     B_0 = np.sqrt(8*np.pi*e_p)
     return B_0
+
 def calculate_g_alphag_B_B0(alpha_g, B_field, B_0):
     g_alpha_B_B0 = 1/(1+((alpha_g*np.linalg.norm(B_field, axis=0))/B_0)**2)
     return g_alpha_B_B0
+
 def calculate_alpha(alpha_visc, H, Omega, omega, alpha_g):
     alpha = 3*alpha_visc*H*((Omega - omega)/(alpha_g))
     return alpha
+
 def calculate_T(alpha_g, B_phi, omega_tilde):
     T = alpha_g*omega_tilde*B_phi
     return T
+
 def calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta):
     inside_sqrt = (
     E_tilde**2*(r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)
@@ -98,25 +114,31 @@ def calculate_dr_dtau_part(r3D_phys, E_tilde, a_phys_3D, M3D, l_tilde, delta):
     inside_sqrt_safe = np.maximum(inside_sqrt, 0)
     dr_dtau_part = np.sqrt(inside_sqrt_safe)/(np.sqrt(r3D_phys**3))
     return dr_dtau_part
+
 def calculate_dt_dtau_part(r3D_phys, a_phys_3D, M3D, E_tilde, l_tilde, delta):
     dt_dtau_part = ((r3D_phys**3 + a_phys_3D**2*r3D_phys + 2*M3D*a_phys_3D**2)
     * E_tilde - 2*a_phys_3D*M3D*l_tilde)/(r3D_phys*delta)
     return dt_dtau_part
+
 def calculate_u_accr(delta, A, dr_dtau_part, dt_dtau_part):
     u_accr = (np.sqrt(A)/delta)*(dr_dtau_part/dt_dtau_part)
     return u_accr
+
 def calculate_omega(beta_phi):
     omega = -1*beta_phi
     return omega
+
 def calculate_tau_esc(Omega):
     tau_esc = (2*np.pi)/Omega
     return tau_esc
+
 def calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi):
     B_magnitude = np.linalg.norm(B_field, axis=0)
     ratio = (alpha_g*B_magnitude/B_0)
     escape = -1*np.sign(B_phi) * (ratio**2 - 1)
     f_alphag_B_B0 = np.where(ratio>1, escape, 0)
     return f_alphag_B_B0
+
 if __name__ == "__main__":
     for i, M_C_grams in enumerate(M1D):
         M_C_cm = M_C_grams * (G/c**2)
@@ -124,7 +146,7 @@ if __name__ == "__main__":
 
             # Loading file from Biermann_Battery.py
 
-            overall_path = "C:/SF/SF_project_26-27/Results/Seed_fields"
+            overall_path = str(SEED_FIELDS_DIR)
             folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
             seed_dir = os.path.join(overall_path, folder_name)
             seed_name = f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{iterations}_{resolution}.npz"
@@ -366,7 +388,7 @@ if __name__ == "__main__":
             # Creating a folder for the results
             B_field_final_CGS = B_field/M_C_cm
             B_max_history_CGS = np.array(B_max_history)/M_C_cm
-            MRI_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
+            MRI_path = str(MRI_DYNAMO_DIR)
             MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
             MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
             os.makedirs(MRI_folder_full, exist_ok=True)

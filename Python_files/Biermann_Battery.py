@@ -56,6 +56,7 @@ from Fishbone_Moncrief import (
       calculate_e_p,
       calculate_e_T,
 )
+from Paths import SEED_FIELDS_DIR
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
@@ -236,7 +237,7 @@ if __name__ == "__main__":
                         B_field += (dB_dt_total*dt)
 
                   # Saving the results to a .npz file for later use and data storage.
-                  overall_path = "C:/SF/SF_project_26-27/Results/Seed_fields"
+                  overall_path = str(SEED_FIELDS_DIR)
                   folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
                   new_folder_full = os.path.join(overall_path, folder_name)
                   os.makedirs(new_folder_full, exist_ok=True)

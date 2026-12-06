@@ -8,6 +8,7 @@ import matplotlib.cm as cm
 from matplotlib.patches import Circle
 from scipy.ndimage import zoom
 from scipy.interpolate import RegularGridInterpolator
+from Paths import MRI_DYNAMO_DIR
 from Params import (
     M1D,
     a_star,
@@ -24,11 +25,16 @@ from Params import (
     C_sph,
 )
 
-overall_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
+overall_path = str(MRI_DYNAMO_DIR)
 folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
 file_dir = os.path.join(overall_path, folder_name)
 file_format = os.path.join(file_dir, "*.npz")
 file_name = glob.glob(file_format)
+
+if not file_name:
+    raise FileNotFoundError(
+        f"No MRI output files were found in '{file_dir}'. Run MRI_amplification.py first."
+    )
 
 loaded_data = [np.load(f) for f in file_name]
 loaded_data.sort(key=lambda d: (float(d['M_C_grams']), float(d['a_star_C'])))
