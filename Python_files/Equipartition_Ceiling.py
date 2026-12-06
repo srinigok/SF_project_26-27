@@ -1,5 +1,8 @@
+"""Standalone helper script to estimate the equipartition magnetic ceiling.
 
-# This was basically a test file to find the equipartition ceiling, its not really needed for the rest of the code.
+This script is for reference and sanity checks; it is not required by the main
+pipeline.
+"""
 
 import numpy as np
 from Params import (
@@ -7,9 +10,7 @@ from Params import (
     c, 
     resolution,
     n_rel, 
-    K, 
-    schwinger_limit,
-    m_p
+    K
 )
 from Kerr_Metric import (
     calculate_Z_1, 
@@ -32,17 +33,15 @@ M_C_grams = 1e7
 a_star_C = 0.999
 
 M_C_cm = M_C_grams * (G/c**2)
-l_code = calculate_l(r_code, a_phys_3D, M_C_cm)
 
 Z_1 = calculate_Z_1(a_star_C)
 Z_2 = calculate_Z_2(a_star_C, Z_1)
 r_isco_code = calculate_r_isco(1.0, Z_1, Z_2) 
 
 r_code = np.linspace(1.001*r_isco_code, 10.0, resolution)
+l_code = calculate_l(r_code, a_star_C, 1.0)
 theta_physc = np.linspace(0.1, np.pi - 0.1, resolution)
-phi_physc = np.linspace(0, 2*np.pi, resolution)
-
-r3D_code, theta3D_phys, phi3D_phys = np.meshgrid(r_code, theta_physc, phi_physc, indexing="ij")
+r3D_code, theta3D_phys = np.meshgrid(r_code, theta_physc, indexing="ij")
 
 delta = calculate_delta(r3D_code, 1.0, a_star_C)
 sigma = calculate_sigma(r3D_code, 1.0, a_star_C, theta3D_phys)

@@ -63,13 +63,11 @@ pip install numpy scipy matplotlib tqdm numba
 
 ### Execution
 1. Open `Python_files/Params.py` and set your desired mass array (`M1D`), spin array (`a_star`), `iterations`, and `resolution`.
-2. Check that the `overall_path` strings in `Biermann_Battery.py`, `MRI_amplification.py`, `Photon_decay_chiral.py`, and `Visualize_results.py` match your local project folder path.
-3. Run the master script from inside `Python_files/`:
+2. Run the master script from the repository root:
    ```bash
-   cd Python_files
-   python Main.py
+   python Python_files/Main.py
    ```
-4. Seed fields are written to `Results/Seed_fields/`, and amplified fields + PDF plots are written to `Results/MRI_dynamo_amps/`. (Note: make sure any previously generated PDFs are closed in Adobe Acrobat before re-running so Windows does not block Matplotlib from overwriting them).
+3. Seed fields are written to `Results/Seed_fields/`, and amplified fields + PDF plots are written to `Results/MRI_dynamo_amps/`. (Note: make sure any previously generated PDFs are closed in Adobe Acrobat before re-running so Windows does not block Matplotlib from overwriting them).
 
 ---
 
