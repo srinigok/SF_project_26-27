@@ -27,7 +27,7 @@ The simulation tests whether relativistic accretion disks around subatomic Kerr 
 4. **`Photon_decay_chiral.py`**  
    Integrates the magnetic helicity density ($2 A_{\hat{\phi}} B_\phi$) across the 2D poloidal plane using the chiral anomaly conservation law ($\mathcal{I} = n_5 + \frac{C\alpha}{\pi}\mathcal{H} = 0$), scales by the Carr-Hawking cosmic PBH number density and electroweak sphaleron conversion factor ($28/79$), and prints the $(M, a^*)$ combination closest to $\beta = 6 \times 10^{-10}$.
 5. **`Visualize_results.py` (or `Visualize_MRI.py`)**  
-   Reads the saved `.npz` outputs and exports 6 PDF plots: $B_{\max}$ time evolution, a 2D $(M, a^*)$ heatmap of $\beta$, 1D scaling curves by spin, vertical poloidal cross-sections of temperature and magnetic helicity, an equatorial spiral streamline map, and a 3D torus/field plot.
+   Reads the saved `.npz` outputs and exports 6 PDF plots: $B_{\max}$ time evolution, a 2D $(M, a^*)$ heatmap of $\beta$, 1D scaling curves by spin, vertical poloidal cross-sections of temperature and magnetic helicity, an equatorial spiral streamline map, and a 3D torus/field plot (see [visualizations](#visualizations))
 
 ---
 
@@ -107,3 +107,31 @@ These constants are used across all modules and should generally be left unchang
 | `G_F_erg` | `1.43585e-49` | Fermi coupling constant ($\text{erg}\cdot\text{cm}^3$) |
 | `zeta_3` | `1.202056903` | Apéry's constant $\zeta(3)$ for photon number density $n_\gamma$ |
 | `C_sph` | `28 / 79` | Electroweak sphaleron lepton-to-baryon conversion factor |
+
+## Visualizations
+
+$B_{\max}$ time evolution
+
+![alt text](visualizations/Graph1_B_max_evolution_pages/Graph1_B_max_evolution-1.png)
+
+2D $(M, a^*)$ heatmap of $\beta$
+
+![alt text](visualizations/Graph2_Beta_Heatmap_2D_pages/Graph2_Beta_Heatmap_2D-1.png)
+
+1D scaling curves by spin
+
+![alt text](visualizations/Graph3_Beta_Scaling_Curves_pages/Graph3_Beta_Scaling_Curves-1.png)
+
+![alt text](visualizations/Graph3_Beta_Surface_3D_pages/Graph3_Beta_Surface_3D-1.png)
+
+Vertical poloidal cross-sections of temperature and magnetic helicity
+
+![alt text](visualizations/Graph4_Vertical_Cross_Section_Rz_pages/Graph4_Vertical_Cross_Section_Rz-1.png)
+
+An equatorial spiral streamline map
+
+![alt text](visualizations/Graph5_Horizontal_Cross_Section_xy_pages/Graph5_Horizontal_Cross_Section_xy-1.png)
+
+A 3D torus/field plot
+
+![alt text](visualizations/Graph6_3D_Torus_and_Field_pages/Graph6_3D_Torus_and_Field-1.png)
