@@ -16,8 +16,6 @@ from Params import (
     C_sph
 )
 
-
-
 overall_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
 folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
 file_dir = os.path.join(overall_path, folder_name)
@@ -34,22 +32,18 @@ for file in file_name:
     data = np.load(file)
 
     # Extracting data from the B_field file to allow for postprocessing calculations.
-    B_max_history = data['B_max_history']
     B_field = data['B_field']
-    B_phi = B_field[2][:, :, 0]
+    B_phi = B_field[2]
     M_C_grams = data['M_C_grams']
     M_C_cm = M_C_grams*(G/c**2)
     a_star_C = data['a_star_C']
-    e_p = data['e_p']
-    e_T = data['e_T'][:, :, 0]
+    e_T = data['e_T']
     e_n = data['e_n']
-    e_n_2d = e_n[:, :, 0]
     r_physc = data['r_physc']
     theta_physc = data['theta_physc']
-    Psi_phys = data['Psi_phys'][:, :, 0]
-    omega_tilde = data['omega_tilde'][:, :, 0]
-    sigma_phys = data['sigma_phys'][:, :, 0]
-    dt_phys = data['dt_phys']
+    Psi_phys = data['Psi_phys']
+    omega_tilde = data['omega_tilde']
+    sigma_phys = data['sigma_phys']
 
 
     # 2D axisymmetric volume weights
@@ -64,7 +58,7 @@ for file in file_name:
     dN_L = (C_anomaly*alpha_em)/(np.pi*h_bar*c) * np.abs(np.sum(2*A_phihat*B_phi*d_V_2d))
 
     # Scalar photon density n_gamma and cosmic PBH density n_PBH
-    T_mean = np.mean(e_T[e_n_2d > np.min(e_n_2d) * 1.01])
+    T_mean = np.mean(e_T[e_n > np.min(e_n) * 1.01])
     n_gamma = (2*zeta_3)/(np.pi**2) * ((k_B*T_mean/(h_bar*c)))**3
     t_form = 10**(-23) * (M_C_grams/10**(15))
     Beta_PBH = 10**(-5)/M_C_grams

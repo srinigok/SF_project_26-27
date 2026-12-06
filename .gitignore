@@ -8,3 +8,7 @@ settings.json
 *.jpeg
 *.svg
 *.pdf
+*.csv
+*.npy
+*.h5
+
