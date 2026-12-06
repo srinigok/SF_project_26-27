@@ -39,7 +39,7 @@ Z_2 = calculate_Z_2(a_star_C, Z_1)
 r_isco_code = calculate_r_isco(1.0, Z_1, Z_2) 
 
 r_code = np.linspace(1.001*r_isco_code, 10.0, resolution)
-l_code = calculate_l(r_code, a_star_C, 1.0)
+l_code = calculate_l(r_code, a_star_C, 1.0)[:, np.newaxis]
 theta_physc = np.linspace(0.1, np.pi - 0.1, resolution)
 r3D_code, theta3D_phys = np.meshgrid(r_code, theta_physc, indexing="ij")
 
