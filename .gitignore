@@ -1,0 +1,14 @@
+Results/
+__pycache__/
+.vscode/
+settings.json
+*.npz
+*.png
+*.jpg
+*.jpeg
+*.svg
+*.pdf
+*.csv
+*.npy
+*.h5
+
