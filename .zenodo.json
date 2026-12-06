@@ -1,0 +1,20 @@
+{
+  "title": "Baryogenesis Through Lepton Capture in Chiral Hypermagnetic Fields of Primordial Black Holes",
+  "upload_type": "software",
+  "description": "A general relativistic magnetohydrodynamics (GRMHD) simulation modeling hypermagnetic seed field generation via the Biermann battery, field amplification via an axisymmetric MRI alpha-Omega dynamo, and the resulting chiral lepton asymmetry around spinning primordial black holes (PBHs).",
+  "creators": [
+    {
+      "name": "Srinivasan, Gokul",
+      "affiliation": "The Academy of Science and Technology, The Woodlands College Park High School, The Woodlands, TX, USA",
+      "orcid": "0009-0003-5602-911X"
+    }
+  ],
+  "keywords": [
+    "GRMHD",
+    "primordial black holes",
+    "baryogenesis",
+    "chiral anomaly",
+    "MRI dynamo"
+  ],
+  "access_right": "open"
+}
