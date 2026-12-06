@@ -1,228 +1,109 @@
-\# A Simulation Modeling Baryogenesis Through Lepton Capture in the Chiral Hypermagnetic Fields of Primordial Black Holes
+# Baryogenesis Through Lepton Capture in Chiral Hypermagnetic Fields of Primordial Black Holes
 
+A general relativistic magnetohydrodynamics (GRMHD) simulation modeling hypermagnetic seed field generation via the Biermann battery, field amplification via an axisymmetric MRI $\alpha\Omega$ dynamo, and the resulting chiral lepton asymmetry around spinning primordial black holes (PBHs).
 
+*Note: This README just documents the codebase and parameters. To change the mass grid, spin range, or iteration count for a run, edit `Python_files/Params.py` directly.*
 
-A general relativistic magnetohydrodynamics (GRMHD) simulation modeling the creation and amplification of hypermagnetic seed fields through the Biermann battery and MRI $\\alpha\\Omega$ (alpha-Omega) dynamo, respectively, as well as photon decay ($\\gamma \\longrightarrow e^+e^-$) and chiral asymmetry produced in the relativistic plasma around spinning primordial black holes (PBHs).
+---
 
+## Notes on Terminology
 
+1. **Lepton Capture:** In standard particle cosmology, "lepton capture" usually refers to electroweak leptogenesis. In the context of this model, it refers to the preferential generation and alignment of right-handed electrons coupled to the magnetic helicity of the accretion torus.
+2. **Background & References:** Additional notes on the theoretical framework (Fishbone-Moncrief accretion tori, Khanna's 3+1 GRMHD split, and the Manuel & Torres-Rincon chiral anomaly conservation law) can be found here:
+   `[insert link to project write-up / reference folder]`
 
-> \*\*Important Note:\*\* This `README.md` is an overview of the codebase and parameter definitions—it does not control the simulation itself. To modify runtime settings, mass ranges, or spin grids, edit \*\*`Python\_files/Params.py`\*\*.
+---
 
+## How the Pipeline Works
 
+The simulation tests whether relativistic accretion disks around subatomic Kerr PBHs can amplify magnetic fields past the QED Schwinger limit ($4.41 \times 10^{13}\text{ G}$) and drive a baryon-to-photon ratio close to the observed cosmological value ($\beta \approx 6 \times 10^{-10}$).
 
-\---
+1. **`Kerr_Metric.py` & `Fishbone_Moncrief.py`**  
+   Sets up the Boyer-Lindquist spacetime geometry ($\Delta, \Sigma, A, g_{\mu\nu}$) and initializes an equilibrium relativistic hydrogen-ion torus ($\Gamma = 4/3$) outside the innermost stable circular orbit ($r_{\text{ISCO}}$) to obtain specific enthalpy ($h$), electron density ($n_e$), pressure ($p_e$), and temperature ($T_e$).
+2. **`Biermann_Battery.py`**  
+   Runs the 3+1 gravitomagnetic induction equation using electron pressure gradients ($\nabla p_e$) and frame-dragging ($\alpha_g, \vec{\beta}$) to generate the initial toroidal seed field from zero magnetic field.
+3. **`MRI_amplification.py`**  
+   Loads the Biermann seed field and evolves the coupled poloidal flux ($\Psi$) and toroidal field ($T, B_\phi$) under the mean-field $\alpha\Omega$ dynamo, including turbulent magnetic diffusivity ($\eta$), $\alpha$-quenching, and flux escape ($\tau_{\text{esc}}$) up to the equipartition ceiling ($B_0 = \sqrt{8\pi p_e}$).
+4. **`Photon_decay_chiral.py`**  
+   Integrates the magnetic helicity density ($2 A_{\hat{\phi}} B_\phi$) across the 2D poloidal plane using the chiral anomaly conservation law ($\mathcal{I} = n_5 + \frac{C\alpha}{\pi}\mathcal{H} = 0$), scales by the Carr-Hawking cosmic PBH number density and electroweak sphaleron conversion factor ($28/79$), and prints the $(M, a^*)$ combination closest to $\beta = 6 \times 10^{-10}$.
+5. **`Visualize_results.py` (or `Visualize_MRI.py`)**  
+   Reads the saved `.npz` outputs and exports 6 PDF plots: $B_{\max}$ time evolution, a 2D $(M, a^*)$ heatmap of $\beta$, 1D scaling curves by spin, vertical poloidal cross-sections of temperature and magnetic helicity, an equatorial spiral streamline map, and a 3D torus/field plot.
 
+---
 
-
-\## Clarification of Terms
-
-
-
-1\. \*\*Lepton Capture:\*\* Colloquially in physics, lepton capture indicates electroweak leptogenesis, while in this simulation it indicates the literal capture of right-handed electrons aligned to the chirality of the magnetic field.
-
-2\. \*\*Additional Context \& References:\*\* For clarification on physics terms such as baryon asymmetry/baryogenesis, leptogenesis, primordial black holes, and chiral magnetic fields, as well as general context for this simulation subject, please refer to the following document:  
-
-&#x20;  `\[will paste document link/website link here later - includes links to scientific papers, general science sites like CERN baryon asymmetry, and defined terms]`
-
-
-
-\---
-
-
-
-\## Physics Pipeline \& Repository Structure
-
-
-
-This project investigates whether relativistic accretion disks (modeled as Fishbone-Moncrief tori) around Kerr primordial black holes can generate strong hypermagnetic fields and produce the observed cosmological baryon-to-photon ratio ($\\beta \\approx 6 \\times 10^{-10}$) via chiral anomaly and sphaleron transitions.
-
-
-
-\### Simulation Stages
-
-1\. \*\*Spacetime \& Disk Initialization (`Kerr\_Metric.py`, `Fishbone\_Moncrief.py`)\*\*: Computes Boyer-Lindquist metric components ($\\Delta, \\Sigma, A, g\_{\\mu\\nu}$), innermost stable circular orbit ($r\_{\\text{ISCO}}$), specific enthalpy ($h$), electron number density ($n\_e$), pressure ($p\_e$), and temperature ($T\_e$) for a relativistic hydrogen-ion plasma ($\\Gamma = 4/3$).
-
-2\. \*\*Biermann Battery Seed Generation (`Biermann\_Battery.py`)\*\*: Evolves the induction equation driven by relativistic electron pressure gradients ($\\nabla p\_e$) and gravitomagnetic frame-dragging ($\\alpha\_g, \\vec{\\beta}$) to generate initial seed hypermagnetic fields.
-
-3\. \*\*MRI $\\alpha\\Omega$ Dynamo Amplification (`MRI\_amplification.py`)\*\*: Amplifies the poloidal ($\\Psi$) and toroidal ($T, B\_\\phi$) magnetic field components over time while accounting for magnetic quenching, buoyancy escape ($\\tau\_{\\text{esc}}$), and equipartition limits ($B\_0 = \\sqrt{8\\pi p\_e}$).
-
-4\. \*\*Chiral Postprocessing (`Photon\_decay\_chiral.py`)\*\*: Integrates magnetic helicity ($2 A\_{\\hat{\\phi}} B\_\\phi$) across the 2D axisymmetric volume to calculate chiral lepton generation ($\\Delta N\_L$), sphaleron conversion ($C\_{\\text{sph}} = 28/79$), and the resulting baryon-to-photon ratio ($\\beta$), identifying the closest $(M, a^\*)$ match to cosmological observations.
-
-5\. \*\*Visualization (`Visualize\_results.py`)\*\*: Generates 6 diagnostic PDF figures covering field evolution, 2D/1D $\\beta$ parameter scans, vertical poloidal cross-sections, equatorial spiral streamlines, and 3D torus/jet field topologies.
-
-
-
-\### Folder Layout
+## Directory Layout
 
 ```text
-
-SF\_project\_26-27/
-
-├── Python\_files/
-
-│   ├── Main.py                   # Master execution script running the full 4-stage pipeline
-
-│   ├── Params.py                 # Physical constants, PBH mass/spin grids, and runtime settings
-
-│   ├── Kerr\_Metric.py            # Kerr black hole metric functions and ISCO calculations
-
-│   ├── Fishbone\_Moncrief.py      # Relativistic accretion torus thermodynamics \& density profiles
-
-│   ├── Biermann\_Battery.py       # Gravitomagnetic Biermann battery seed field solver
-
-│   ├── MRI\_amplification.py      # Relativistic alpha-Omega dynamo amplification solver
-
-│   ├── Photon\_decay\_chiral.py    # Magnetic helicity integration \& baryon asymmetry calculation
-
-│   ├── Visualize\_results.py      # Generates 6 diagnostic PDF plots from simulation outputs
-
-│   └── Equipartition\_Ceiling.py  # Standalone test script for checking equipartition field ceilings
-
-├── Results/                      # Local output directory for .npz datasets and PDFs (gitignored)
-
+SF_project_26-27/
+├── Python_files/
+│   ├── Main.py                  # Runs the full pipeline in order
+│   ├── Params.py                # Mass/spin arrays, grid resolution, and CGS constants
+│   ├── Kerr_Metric.py           # Boyer-Lindquist metric and ISCO functions
+│   ├── Fishbone_Moncrief.py     # Torus enthalpy, density, pressure, and temperature
+│   ├── Biermann_Battery.py      # Seed magnetic field solver
+│   ├── MRI_amplification.py     # Alpha-Omega dynamo amplification loop
+│   ├── Photon_decay_chiral.py   # Chiral helicity integration and Beta calculation
+│   └── Visualize_results.py     # Generates the 6 PDF figures
+├── Results/
+│   ├── Seed_fields/             # Output .npz files from Biermann_Battery.py
+│   └── MRI_dynamo_amps/         # Output .npz files and PDF plots from MRI_amplification.py
 ├── .gitignore
-
 └── README.md
-
 ```
 
+---
 
+## Setup & Running
 
-\---
+### Dependencies
+Requires Python 3.8+ with `numpy`, `scipy`, `matplotlib`, `tqdm`, and `numba`:
+```bash
+pip install numpy scipy matplotlib tqdm numba
+```
 
+### Execution
+1. Open `Python_files/Params.py` and set your desired mass array (`M1D`), spin array (`a_star`), `iterations`, and `resolution`.
+2. Check that the `overall_path` strings in `Biermann_Battery.py`, `MRI_amplification.py`, `Photon_decay_chiral.py`, and `Visualize_results.py` match your local project folder path.
+3. Run the master script from inside `Python_files/`:
+   ```bash
+   cd Python_files
+   python Main.py
+   ```
+4. Seed fields are written to `Results/Seed_fields/`, and amplified fields + PDF plots are written to `Results/MRI_dynamo_amps/`. (Note: make sure any previously generated PDFs are closed in Adobe Acrobat before re-running so Windows does not block Matplotlib from overwriting them).
 
+---
 
-\## Requirements \& Usage
+## `Params.py` Reference
 
+### Sweep & Runtime Settings
+* **`M1D`**: 1D logarithmic array of PBH masses in grams (`np.geomspace(start, stop, num=...)`).
+* **`a_star`**: 1D linear array of dimensionless Kerr spin parameters $a^* \in [0.001, 0.999]$ (`np.linspace(start, stop, num=...)`).
+* **`x1D`**: 1D dimensionless radial reference array.
+* **`iterations` (default: `25000`)**: Number of explicit Euler time steps. Values between `15000` and `50000` capture the full exponential dynamo climb and equipartition saturation plateau; dropping below `15000` will cut off the run before saturation.
+* **`resolution` (default: `25`)**: Grid points per spatial axis $(r, \theta)$. Because the CFL timestep scales with grid spacing ($\Delta t \propto \Delta r$), keeping `resolution` around `20`–`30` is recommended for local runs.
+* **`time_step_correction` (default: `0.05`)**: Courant factor multiplying $\Delta r / c$ to keep explicit time-stepping stable.
 
+### Physical Constants (CGS)
+These constants are used across all modules and should generally be left unchanged:
 
-\### Prerequisites
-
-\* \*\*Python\*\*: 3.8+
-
-\* \*\*Dependencies\*\*:
-
-&#x20; ```bash
-
-&#x20; pip install numpy scipy matplotlib tqdm numba
-
-&#x20; ```
-
-
-
-\### Running the Simulation
-
-1\. \*\*Configure Parameters\*\*: Open `Python\_files/Params.py` to adjust the mass range (`M1D`), spin range (`a\_star`), `iterations`, and `resolution`.
-
-2\. \*\*Execute Master Script\*\*:
-
-&#x20;  ```bash
-
-&#x20;  cd Python\_files
-
-&#x20;  python Main.py
-
-&#x20;  ```
-
-&#x20;  This sequentially runs the Biermann battery, MRI dynamo amplification, chiral postprocessing, and visualization scripts.
-
-3\. \*\*Inspect Outputs\*\*:
-
-&#x20;  \* Seed field `.npz` files are saved to `Results/Seed\_fields/`.
-
-&#x20;  \* Amplified field `.npz` files and all 6 generated PDF graphs (`Graph1\_B\_max\_evolution.pdf` through `Graph6\_3D\_Torus\_and\_Field.pdf`) are saved inside `Results/MRI\_dynamo\_amps/`.
-
-&#x20;  \* \*(Note: Because `.npz` outputs can exceed 100–250 MB per run, `Results/` and `\*.npz` are excluded via `.gitignore`.)\*
-
-
-
-\---
-
-
-
-\## Reference Guide: `Params.py`
-
-
-
-\### 1. Main Parameters — Mass, Spin, and Radius
-
-These are the arrays of the primordial black hole mass, spin, and radius (the latter two of which are dimensionless). The `num=#` argument at the end of each dataset indicates the number of divisions, or slices, the array is divided into. Higher counts yield more testable mass and spin combinations at the cost of longer runtimes:
-
-\* \*\*`M1D`\*\*: Masses of PBHs in grams (1D array, logarithmic interval where `num` sets the number of mass slices between endpoints).
-
-\* \*\*`a\_star`\*\*: Dimensionless angular momentum / spin parameter of PBHs (1D array, linear interval where `num` sets the number of spin slices between endpoints).
-
-\* \*\*`x1D`\*\*: Dimensionless radii of PBHs (1D array, logarithmic interval, e.g., `np.geomspace(1 + 0.001, 10.0, num=500)`).
-
-
-
-\*(Note: In the current `Params.py` configuration, `M1D` is set to `np.geomspace(1e3, 1e5, num=20)` and `a\_star` to `np.linspace(0.500, 0.999, num=10)`, though broader ranges such as `1e4`–`1e11` g and `0.001`–`0.999` can be configured depending on the target mass regime.)\*
-
-
-
-\### 2. Secondary Parameters — Iterations and Resolution
-
-These parameters directly govern simulation runtime and numerical convergence:
-
-
-
-\* \*\*`iterations` (default: `25000`)\*\*  
-
-&#x20; Describes the maximum number of time steps the simulation will run. It can be altered between `15000` and around `50000` before time steps become redundant as magnetic field growth stagnates. Lowering this below `15000` is not recommended, as it will likely stunt field growth and fail to capture the maximum potential magnetic field strength. If mass and spin arrays cannot be reduced, lowering `iterations` (within safe bounds) is the primary recommended way to speed up runtime.
-
-\* \*\*`resolution` (default: `25`)\*\*  
-
-&#x20; Defines the number of spatial grid points in each dimension, controlling the clarity and accuracy of the model. Because it heavily impacts runtime and memory usage, it is recommended to leave `resolution` at \*\*`20–30` for local simulations\*\* and only raise it to \*\*`50` or higher on supercomputers\*\*.
-
-
-
-\### 3. Global Constants \& Grid Definitions
-
-These constants are imported into functions across the codebase. \*\*Changing these values is not recommended\*\*, as doing so can drastically affect physical accuracy:
-
-
-
-| Variable | Value / Expression | Description |
-
+| Variable | Value | Description |
 | :--- | :--- | :--- |
-
-| `M3D, x3D, a\_star\_3D` | `np.meshgrid(M1D, x1D, a\_star, indexing='ij')` | 3D meshgrid combining PBH masses (`M1D`), radii (`x1D`), and dimensionless spins (`a\_star`). |
-
-| `a\_phys\_3D` | `a\_star\_3D \* M3D` | Angular momentum in units of mass (product of mass and dimensionless spin). |
-
-| `n\_rel` | `3.0` | Polytropic index of the assumed pure hydrogen-ion plasma, relating enthalpy to electron density and pressure gradients ($\\Gamma = 4/3$, indicating a high-energy relativistic plasma). |
-
-| `K` | `1.0` | Polytropic constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter. |
-
-| `m\_p` | `1.67262192e-24` | Mass of a proton in grams, used to convert enthalpy density to electron number density in a pure hydrogen-ion plasma. |
-
-| `Gamma` | `4/3` | Polytropic equation of state factor for a relativistic plasma. |
-
-| `theta` | `np.pi / 2` | Equatorial polar angle in radians (Boyer-Lindquist coordinates). |
-
-| `e` | `4.803e-10` | Elementary charge in statcoulombs (CGS). |
-
-| `G` | `6.674e-8` | Gravitational constant ($\\text{cm}^3\\,\\text{g}^{-1}\\,\\text{s}^{-2}$). |
-
-| `c` | `2.9979e10` | Speed of light ($\\text{cm}\\,\\text{s}^{-1}$). |
-
-| `Z` | `1.0` | Ion charge number (`1.0` for a pure hydrogen-ion plasma). |
-
-| `k\_B` | `1.3806e-16` | Boltzmann's constant ($\\text{erg}\\,\\text{K}^{-1}$). |
-
-| `alpha\_visc` | `0.2` | Viscosity parameter of the standard accretion disk. |
-
-| `h\_in` | `0.5` | Characteristic scale height ratio of the accretion disk. |
-
-| `schwinger\_limit` | `4.41e13` | Schwinger limit in Gauss—the maximum magnetic field strength before quantum electrodynamic (QED) nonlinear effects become significant. |
-
-| `h\_bar` | `1.054571817e-27` | Reduced Planck's constant ($\\text{erg}\\cdot\\text{s}$). |
-
-| `m\_e\_erg` | `8.18710565e-7` | Electron rest mass energy ($\\text{erg}$). |
-
-| `alpha\_em` | `1.0 / 137.036` | Fine-structure constant (dimensionless strength of electromagnetic interaction). |
-
-| `C\_anomaly` | `1.0` | $U(1)$ chiral anomaly coefficient characterizing the strength of the chiral anomaly in quantum field theory. |
-
-
-
+| `n_rel` | `3.0` | Relativistic polytropic index ($\Gamma = 1 + 1/n_{\text{rel}} = 4/3$) |
+| `K` | `1.0` | Polytropic equation of state constant |
+| `m_p` | `1.67262192e-24` | Proton mass ($\text{g}$) |
+| `e` | `4.803e-10` | Elementary charge ($\text{statC}$) |
+| `G` | `6.674e-8` | Gravitational constant ($\text{cm}^3\,\text{g}^{-1}\,\text{s}^{-2}$) |
+| `c` | `2.9979e10` | Speed of light ($\text{cm}\,\text{s}^{-1}$) |
+| `Z` | `1.0` | Ion atomic number (hydrogen plasma) |
+| `k_B` | `1.3806e-16` | Boltzmann constant ($\text{erg}\,\text{K}^{-1}$) |
+| `alpha_visc` | `0.2` | Shakura-Sunyaev disk viscosity parameter |
+| `h_in` | `0.5` | Disk scale height ratio ($H/r$) |
+| `schwinger_limit` | `4.41e13` | QED critical magnetic field strength ($\text{G}$) |
+| `h_bar` | `1.054571817e-27` | Reduced Planck constant ($\text{erg}\cdot\text{s}$) |
+| `h_bar_c` | `3.16152677e-17` | $\hbar c$ conversion factor ($\text{erg}\cdot\text{cm}$) |
+| `m_e_erg` | `8.18710565e-7` | Electron rest mass energy $m_e c^2$ ($\text{erg}$) |
+| `alpha_em` | `1.0 / 137.036` | Fine-structure coupling constant ($\alpha$) |
+| `C_anomaly` | `1.0` | $U(1)$ chiral anomaly coefficient ($C$) |
+| `G_F_erg` | `1.43585e-49` | Fermi coupling constant ($\text{erg}\cdot\text{cm}^3$) |
+| `zeta_3` | `1.202056903` | Apéry's constant $\zeta(3)$ for photon number density $n_\gamma$ |
+| `C_sph` | `28 / 79` | Electroweak sphaleron lepton-to-baryon conversion factor |
