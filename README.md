@@ -8,9 +8,7 @@ A general relativistic magnetohydrodynamics (GRMHD) simulation modeling hypermag
 
 ## Notes on Terminology
 
-1. **Lepton Capture:** In standard particle cosmology, "lepton capture" usually refers to electroweak leptogenesis. In the context of this model, it refers to the preferential generation and alignment of right-handed electrons coupled to the magnetic helicity of the accretion torus.
-2. **Background & References:** Additional notes on the theoretical framework (Fishbone-Moncrief accretion tori, Khanna's 3+1 GRMHD split, and the Manuel & Torres-Rincon chiral anomaly conservation law) can be found here:
-   `https://docs.google.com/document/d/1WtwlJ7f1bspiywPO06NeXhl5b8xPLOsz1xsn07eIFVA/edit`
+**Lepton Capture:** In standard particle cosmology, "lepton capture" usually refers to electroweak leptogenesis. In the context of this model, it refers to the preferential generation and alignment of right-handed electrons coupled to the magnetic helicity of the accretion torus.
 
 ---
 
