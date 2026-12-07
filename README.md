@@ -141,3 +141,7 @@ An equatorial spiral streamline map
 A 3D torus/field plot
 
 ![alt text](visualizations/Graph6_3D_Torus_and_Field_pages/Graph6_3D_Torus_and_Field-1.png)
+
+## References
+
+Full bibliography for the model background and methods is listed in `REFERENCES.md`.
