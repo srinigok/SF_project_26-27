@@ -1,18 +1,3 @@
-"""
-list of terms to define:
-alpha_g = gravitomagnetic redshift (moving away)
-beta = gravitomagnetic potential
-nu = velocity of plasma fluid
-gamma = lorentz factor (relativistic speed factor)
-e = elementary charge of the electron
-m_i = mass of the ions (proton mass for hydrogen ion plasam)
-n = number density of the plasma
-E = electric field
-j = electrical current density
-the variables for the kerr metric are different in Khanna's paper, so the equivalent erxpressions are detailed here.
-rho (Khanna's paper)^2 = sigma (kerr metric)
-sigma (Khanna's paper)^2 = A (kerr metric)
-"""
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import os
@@ -56,7 +41,8 @@ from Fishbone_Moncrief import (
       calculate_e_p,
       calculate_e_T,
 )
-
+from Paths import SEED_FIELDS_DIR
+from Pause_utils import wait_if_paused
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
 # Calculation blocks for alpha_g, beta_phi, Omega, v_phi, and gamma (scalar and vector quantities)
@@ -101,6 +87,9 @@ if __name__ == "__main__":
             M_C_cm = M_C_grams * (G/c**2)
             for j, a_star_C in enumerate(a_star):
                   a_C_cm = a_star_C*M_C_cm
+
+
+                  wait_if_paused()
 
                   # r_isco- needed for the definition of the radial grid.
                   Z_1 = calculate_Z_1(a_star_C)
@@ -206,10 +195,14 @@ if __name__ == "__main__":
                   line_3_in2 = -1.0 * (grad_e_p/(e_n_code*gamma))
                   line_3_in2 = np.clip(line_3_in2, -1e15, 1e15)
                   
-
+                  
 
                   # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
                   for i in tqdm(range(iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
+
+                        
+                        wait_if_paused()
+                        
                         # Calculating the curl of the mag field, used in all 3 lines.
                         curl_B = calculate_curl(B_field, r_physc, theta_physc, r3D_phys, theta3D_phys)
 
@@ -236,7 +229,7 @@ if __name__ == "__main__":
                         B_field += (dB_dt_total*dt)
 
                   # Saving the results to a .npz file for later use and data storage.
-                  overall_path = "C:/SF/SF_project_26-27/Results/Seed_fields"
+                  overall_path = str(SEED_FIELDS_DIR)
                   folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
                   new_folder_full = os.path.join(overall_path, folder_name)
                   os.makedirs(new_folder_full, exist_ok=True)

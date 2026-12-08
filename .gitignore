@@ -1,6 +1,14 @@
 Results/
 __pycache__/
 .vscode/
+PAUSE
+pause
+Pause
+PAUSE.txt
+pause.txt
+Pause.txt
+s
+
 settings.json
 *.npz
 *.png
@@ -11,4 +19,5 @@ settings.json
 *.csv
 *.npy
 *.h5
+
 

@@ -10,9 +10,9 @@ import numpy as np
 # For the a_star array, the num value indicates the number of masses between the two values, in a linear interval.
 
 
-M1D = np.geomspace(1e3, 1e5, num=20) # masses of PBHs in grams - 1D array - logarithmic interval
+M1D = np.geomspace(1e3, 1e11, num=30) # masses of PBHs in grams - 1D array - logarithmic interval
 
-a_star = np.linspace(0.500, 0.999, num=10) # angular momentum of PBH - 1D array - linear interval
+a_star = np.linspace(0.001, 0.999, num=20) # angular momentum of PBH - 1D array - linear interval
 
 
 
@@ -37,7 +37,7 @@ a_star = np.linspace(0.500, 0.999, num=10) # angular momentum of PBH - 1D array 
 # and only raise it to 50 or higher for supercomputers.
 
 
-iterations = 25000 # maximum number of iterations to run the model for.
+iterations = 30000 # maximum number of iterations to run the model for.
 
 resolution = 25 # number of grid points in each dimension.
 

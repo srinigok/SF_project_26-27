@@ -1,6 +1,7 @@
 import numpy as np
 import glob
 import os
+from Paths import MRI_DYNAMO_DIR
 from Params import (
     M1D,
     a_star,
@@ -16,11 +17,16 @@ from Params import (
     C_sph
 )
 
-overall_path = "C:/SF/SF_project_26-27/Results/MRI_dynamo_amps"
+overall_path = str(MRI_DYNAMO_DIR)
 folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
 file_dir = os.path.join(overall_path, folder_name)
 file_format = os.path.join(file_dir, "*.npz")
 file_name = glob.glob(file_format)
+
+if not file_name:
+    raise FileNotFoundError(
+        f"No MRI output files were found in '{file_dir}'. Run MRI_amplification.py first."
+    )
 
 target_Beta = 6e-10
 min_difference = float('inf')
