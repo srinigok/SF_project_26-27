@@ -52,6 +52,7 @@ from Biermann_Battery import (
     calculate_Omega as calculate_Omega_Biermann
 )
 from Paths import SEED_FIELDS_DIR, MRI_DYNAMO_DIR
+from Pause_utils import wait_if_paused
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
@@ -143,6 +144,8 @@ if __name__ == "__main__":
     for i, M_C_grams in enumerate(M1D):
         M_C_cm = M_C_grams * (G/c**2)
         for j, a_star_C in enumerate(a_star):
+
+            wait_if_paused()
 
             # Loading file from Biermann_Battery.py
 
@@ -282,6 +285,8 @@ if __name__ == "__main__":
 
             # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
             for i in tqdm(range(iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
+
+                wait_if_paused()
                 
                 # Defining saturation and quenching factors
                 g_alphag_B_B0 = calculate_g_alphag_B_B0(alpha_g, B_field, B_0)

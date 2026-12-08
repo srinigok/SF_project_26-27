@@ -3,12 +3,14 @@
 import subprocess
 import sys
 from pathlib import Path
+from Pause_utils import wait_if_paused
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 
 
 def run_script(script_name):
+    wait_if_paused()
     subprocess.run([sys.executable, script_name], check=True, cwd=SCRIPT_DIR)
 
 def main():

@@ -2,6 +2,14 @@ Results/
 __pycache__/
 .vscode/
 settings.json
+
+PAUSE.txt
+Pause.txt
+pause.txt
+PAUSE
+Pause
+pause
+
 *.npz
 *.png
 *.jpg

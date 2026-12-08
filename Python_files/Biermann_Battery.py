@@ -1,18 +1,3 @@
-"""
-list of terms to define:
-alpha_g = gravitomagnetic redshift (moving away)
-beta = gravitomagnetic potential
-nu = velocity of plasma fluid
-gamma = lorentz factor (relativistic speed factor)
-e = elementary charge of the electron
-m_i = mass of the ions (proton mass for hydrogen ion plasam)
-n = number density of the plasma
-E = electric field
-j = electrical current density
-the variables for the kerr metric are different in Khanna's paper, so the equivalent erxpressions are detailed here.
-rho (Khanna's paper)^2 = sigma (kerr metric)
-sigma (Khanna's paper)^2 = A (kerr metric)
-"""
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import os
@@ -57,6 +42,7 @@ from Fishbone_Moncrief import (
       calculate_e_T,
 )
 from Paths import SEED_FIELDS_DIR
+from Pause_utils import wait_if_paused
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
@@ -65,18 +51,23 @@ from Paths import SEED_FIELDS_DIR
 def calculate_alpha_g(sigma, A, delta):
          alpha_g = ((np.sqrt(sigma))/np.sqrt(A))*np.sqrt(delta)
          return alpha_g
+
 def calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A):
          beta_phi = ((-1*((2*a_C_cm*M_C_cm*r3D_phys))/A))
          return beta_phi
+
 def calculate_Omega(g_tphi, l, g_tt, g_phiphi):
          Omega = -1*(g_tphi + l*g_tt)/(g_phiphi + l*g_tphi)
          return Omega 
+
 def calculate_v_phi(Omega, beta_phi, alpha_g, g_phiphi):
          v_phi = ((Omega + beta_phi)*np.sqrt(g_phiphi))/(alpha_g)
          return v_phi
+
 def calculate_gamma(v_phi):
          gamma = 1.0 / (np.sqrt(1 - v_phi**2))
          return gamma
+
 def calculate_curl(vector_field, r_physc, theta_physc, r3D_phys, theta3D_phys):
          V_r = vector_field[0]
          V_theta = vector_field[1]
@@ -101,6 +92,9 @@ if __name__ == "__main__":
       for i, M_C_grams in enumerate(M1D):
             M_C_cm = M_C_grams * (G/c**2)
             for j, a_star_C in enumerate(a_star):
+
+                  wait_if_paused()
+                  
                   a_C_cm = a_star_C*M_C_cm
 
                   # r_isco- needed for the definition of the radial grid.
@@ -211,6 +205,9 @@ if __name__ == "__main__":
 
                   # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
                   for i in tqdm(range(iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
+
+                        wait_if_paused()
+                        
                         # Calculating the curl of the mag field, used in all 3 lines.
                         curl_B = calculate_curl(B_field, r_physc, theta_physc, r3D_phys, theta3D_phys)
 
