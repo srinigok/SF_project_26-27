@@ -148,7 +148,15 @@ if __name__ == "__main__":
         M_C_cm = M_C_grams*(G/c**2)
         for j, a_star_C in enumerate(a_star):
 
-            
+            B_field_final_CGS = B_field/M_C_cm
+            B_max_history_CGS = np.array(B_max_history)/M_C_cm
+            MRI_path = str(MRI_DYNAMO_DIR)
+            MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
+            MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
+            os.makedirs(MRI_folder_full, exist_ok=True)
+            MRI_full_path = os.path.join(MRI_folder_full, f"Amp_M{float(M_C_grams):.1e}_a{float(a_star_C):.2f}_{iterations}_{resolution}.npz")
+            if os.path.exists(MRI_full_path):
+                continue            
             
 
             # Loading file from Biermann_Battery.py
@@ -289,6 +297,13 @@ if __name__ == "__main__":
 
             Psi = np.zeros_like(r3D_phys)
 
+            domega_dr, domega_dtheta = np.gradient(omega, dr_code, axis=0), np.gradient(omega, dtheta_code, axis=1)
+            grad_omega_r, grad_omega_theta = domega_dr*e_rhat, domega_dtheta*e_thetahat
+
+            dOmega_dr, dOmega_dtheta = np.gradient(Omega, dr_code, axis=0), np.gradient(Omega, dtheta_code, axis=1)
+            grad_Omega_r, grad_Omega_theta = dOmega_dr*e_rhat, dOmega_dtheta*e_thetahat
+            
+
             def step_dynamo(Psi, T, B_field):
                 
                 B_phi = B_field[2]
@@ -301,15 +316,12 @@ if __name__ == "__main__":
 
 
                 # Defining gradients
-                dPsi_dr, dPsi_dtheta = np.gradient(Psi, r_code, axis=0), np.gradient(Psi, theta_physc, axis=1)
+                dPsi_dr, dPsi_dtheta = np.gradient(Psi, dr_code, axis=0), np.gradient(Psi, dtheta_code, axis=1)
                 grad_Psi_r, grad_Psi_theta = dPsi_dr*e_rhat, dPsi_dtheta*e_thetahat
-                domega_dr, domega_dtheta = np.gradient(omega, r_code, axis=0), np.gradient(omega, theta_physc, axis=1)
-                grad_omega_r, grad_omega_theta = domega_dr*e_rhat, domega_dtheta*e_thetahat
-                dT_dr, dT_dtheta = np.gradient(T, r_code, axis=0), np.gradient(T, theta_physc, axis=1)
-                grad_T_r, grad_T_theta = dT_dr*e_rhat, dT_dtheta*e_thetahat
-                dOmega_dr, dOmega_dtheta = np.gradient(Omega, r_code, axis=0), np.gradient(Omega, theta_physc, axis=1)
-                grad_Omega_r, grad_Omega_theta = dOmega_dr*e_rhat, dOmega_dtheta*e_thetahat
 
+                dT_dr, dT_dtheta = np.gradient(T, dr_code, axis=0), np.gradient(T, dtheta_code, axis=1)
+                grad_T_r, grad_T_theta = dT_dr*e_rhat, dT_dtheta*e_thetahat
+               
 
                 
                 # Poloidal field generation
@@ -320,7 +332,7 @@ if __name__ == "__main__":
                 # Second left
                 second_on_left_divergence_r = (alpha_g/omega_tilde**2)*grad_Psi_r*sqrt_h_code*e_rhat
                 second_on_left_divergence_theta = (alpha_g/omega_tilde**2)*grad_Psi_theta*sqrt_h_code*e_thetahat
-                divergence_term = (np.gradient(second_on_left_divergence_r, r_code, axis=0))/(sqrt_h_code) + np.gradient(second_on_left_divergence_theta, theta_physc, axis=1)/(sqrt_h_code)
+                divergence_term = (np.gradient(second_on_left_divergence_r, dr_code, axis=0))/(sqrt_h_code) + np.gradient(second_on_left_divergence_theta, dtheta_code, axis=1)/(sqrt_h_code)
                 second_leftP = (eta_dynamic/gamma)*omega_tilde**2*divergence_term
 
                 # Third left
@@ -354,7 +366,7 @@ if __name__ == "__main__":
                 # First term left
                 first_leftT_divergence_r = ((T*v_p_r)/omega_tilde**2 - eta_dynamic/(gamma*omega_tilde**2)*grad_T_r)*sqrt_h_code*e_rhat
                 first_leftT_divergence_theta = ((T*v_p_theta)/omega_tilde**2 - eta_dynamic/(gamma*omega_tilde**2)*grad_T_theta)*sqrt_h_code*e_thetahat
-                first_leftT_divergence = np.gradient(first_leftT_divergence_r, r_code, axis=0)/(sqrt_h_code) + np.gradient(first_leftT_divergence_theta, theta_physc, axis=1)/(sqrt_h_code)
+                first_leftT_divergence = np.gradient(first_leftT_divergence_r, dr_code, axis=0)/(sqrt_h_code) + np.gradient(first_leftT_divergence_theta, dtheta_code, axis=1)/(sqrt_h_code)
                 first_leftT = alpha_g*omega_tilde**2*first_leftT_divergence
 
 
@@ -365,7 +377,7 @@ if __name__ == "__main__":
                 # Second term right
                 second_rightT_divergence_r = (alpha_g*alpha*g_alphag_B_B0)/omega_tilde**2*grad_Psi_r* sqrt_h_code*e_rhat
                 second_rightT_divergence_theta = (alpha_g*alpha*g_alphag_B_B0)/omega_tilde**2*grad_Psi_theta* sqrt_h_code*e_thetahat
-                second_rightT_divergence = np.gradient(second_rightT_divergence_r, r_code, axis=0)/(sqrt_h_code) + np.gradient(second_rightT_divergence_theta, theta_physc, axis=1)/(sqrt_h_code)
+                second_rightT_divergence = np.gradient(second_rightT_divergence_r, dr_code, axis=0)/(sqrt_h_code) + np.gradient(second_rightT_divergence_theta, dtheta_code, axis=1)/(sqrt_h_code)
                 second_rightT = alpha_g*omega_tilde**2*second_rightT_divergence
 
                 # Third term right
@@ -392,8 +404,8 @@ if __name__ == "__main__":
                 T[-1, :] = T[-2, :]
 
                 # Recomputing B_p_r and B_p_theta from updated Psi
-                grad_Psi_r_new = np.gradient(Psi, r_code, axis=0)*e_rhat
-                grad_Psi_theta_new = np.gradient(Psi, theta_physc, axis=1)*e_thetahat
+                grad_Psi_r_new = np.gradient(Psi, dr_code, axis=0)*e_rhat
+                grad_Psi_theta_new = np.gradient(Psi, dtheta_code, axis=1)*e_thetahat
 
                 B_p_r = (1.0 / omega_tilde)*grad_Psi_theta_new
                 B_p_theta = -1.0*(1.0 / omega_tilde)*grad_Psi_r_new
@@ -412,7 +424,8 @@ if __name__ == "__main__":
             w_b = []
 
             for step in range(warmup_iterations):
-                wait_if_paused()
+                if step % 500 == 0:
+                    wait_if_paused()
                 Psi, T, B_field = step_dynamo(Psi, T, B_field)
 
                 if step % 50 == 0:
@@ -452,8 +465,8 @@ if __name__ == "__main__":
 
             # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
             for step in tqdm(range(iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
-
-                wait_if_paused()
+                if step % 500 == 0:
+                    wait_if_paused()
 
                 Psi, T, B_field = step_dynamo(Psi, T, B_field)
 
@@ -478,13 +491,7 @@ if __name__ == "__main__":
 
 
             # Creating a folder for the results
-            B_field_final_CGS = B_field/M_C_cm
-            B_max_history_CGS = np.array(B_max_history)/M_C_cm
-            MRI_path = str(MRI_DYNAMO_DIR)
-            MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
-            MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
-            os.makedirs(MRI_folder_full, exist_ok=True)
-            MRI_full_path = os.path.join(MRI_folder_full, f"Amp_M{float(M_C_grams):.1e}_a{float(a_star_C):.2f}_{iterations}_{resolution}.npz")
+
             np.savez(MRI_full_path,
                     B_max_history = B_max_history_CGS,
                     B_field = B_field_final_CGS,
