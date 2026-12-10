@@ -148,8 +148,7 @@ if __name__ == "__main__":
         M_C_cm = M_C_grams*(G/c**2)
         for j, a_star_C in enumerate(a_star):
 
-            B_field_final_CGS = B_field/M_C_cm
-            B_max_history_CGS = np.array(B_max_history)/M_C_cm
+
             MRI_path = str(MRI_DYNAMO_DIR)
             MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
             MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
@@ -482,6 +481,7 @@ if __name__ == "__main__":
             
 
                 # Recording the full grid
+
                 # B_field_history.append(np.copy(B_field)) (commented out because it takes too much RAM for my laptop)
 
             H_signed_mean = float(np.mean(H_samples))
@@ -491,7 +491,10 @@ if __name__ == "__main__":
 
 
             # Creating a folder for the results
+            B_field_final_CGS = B_field/M_C_cm
+            B_max_history_CGS = np.array(B_max_history)/M_C_cm
 
+            
             np.savez(MRI_full_path,
                     B_max_history = B_max_history_CGS,
                     B_field = B_field_final_CGS,
