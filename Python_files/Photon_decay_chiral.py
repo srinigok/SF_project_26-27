@@ -7,14 +7,16 @@ from Params import (
     a_star,
     iterations,    
     resolution,
-    h_bar,   
-    alpha_em,    
+    h_bar,      
     C_anomaly,
     G,
     c,
-    k_B,
-    zeta_3,
-    C_sph
+    C_sph,
+    alpha_Y,
+    entropy_dilution,
+    cosmic_plasma_state,
+    eps_CP,
+    
 )
 
 overall_path = str(MRI_DYNAMO_DIR)
@@ -33,6 +35,8 @@ min_difference = float('inf')
 best_M = None
 best_a_star = None
 best_Beta = None
+best_req_fPBH = None
+best_req_eps_fPBH = None
 
 for file in file_name:
     data = np.load(file)
@@ -50,28 +54,29 @@ for file in file_name:
     Psi_phys = data['Psi_phys']
     omega_tilde = data['omega_tilde']
     sigma_phys = data['sigma_phys']
+    H_signed_mean = float(data["H_signed_mean"])
+    H_std = float(data["H_std"])
 
 
     # 2D axisymmetric volume weights
     dr = r_physc[1] - r_physc[0]
     dtheta = theta_physc[1] - theta_physc[0]
-    d_V_2d = 2*np.pi*sigma_phys*np.sin(theta_physc)*dr*dtheta
 
-    # Physical Azimuthal Vector Potential
-    A_phihat = (Psi_phys*M_C_cm)/(omega_tilde + 10**(-30)) 
+    # Integrating total chiral leptons using conservation law L == n_5 + (C_anomaly*alpha/pi)*helicity constant = 0 (with total volume V cancelled out) sum and convert from Gaussian CGS to Heaviside Lorentz.
+    dN_L = ((C_anomaly*alpha_Y)/(4.0*np.pi**2*h_bar*c))*abs(H_signed_mean)
+    dN_L_std = ((C_anomaly*alpha_Y)/(4.0*np.pi**2*h_bar*c))*H_std
 
-    # Integrating total chiral leptons using conservation law L == n_5 + (C_anomaly*alpha/pi)*helicity constant = 0 (with total volume V cancelled out) sum and convert to CGS.
-    dN_L = (C_anomaly*alpha_em)/(np.pi*h_bar*c) * np.abs(np.sum(2*A_phihat*B_phi*d_V_2d))
+    cosmo = cosmic_plasma_state(M_C_grams)
 
     # Scalar photon density n_gamma and cosmic PBH density n_PBH
-    T_mean = np.mean(e_T[e_n > np.min(e_n) * 1.01])
-    n_gamma = (2*zeta_3)/(np.pi**2) * ((k_B*T_mean/(h_bar*c)))**3
-    t_form = 10**(-23) * (M_C_grams/10**(15))
-    Beta_PBH = 10**(-5)/M_C_grams
-    n_PBH = Beta_PBH*((3*c**2)/(32*np.pi*G*t_form**2*M_C_grams))
+    n_PBH = cosmo["n_PBH_op"]
+    n_gamma = cosmo["n_gamma_op"]
 
     # Final Baryon-to-Photon Ratio!
-    Beta = C_sph*(dN_L * n_PBH)/(n_gamma)
+    Beta = (C_sph*(dN_L*n_PBH)/n_gamma)/entropy_dilution
+    Beta_std = (C_sph*(dN_L_std*n_PBH)/n_gamma)/entropy_dilution
+
+   
 
     diff = abs(Beta - target_Beta)
     if diff < min_difference and Beta > 0:
@@ -79,4 +84,12 @@ for file in file_name:
         best_M = float(M_C_grams)
         best_a_star = float(a_star_C)
         best_Beta = float(Beta)
-print(f"The closest mass and spin combintation out of the tested masses and spins to the current asymmetry ratio is {best_M :.5e} grams with a spin value of {best_a_star}. It had a Beta value of {best_Beta :.5e}." )
+        best_req_fPBH = target_Beta / max(Beta, 1e-300)
+        best_req_eps_fPBH = eps_CP*best_req_fPBH
+
+
+print(f"""The closest mass and spin combintation out of the tested masses and spins to the current asymmetry ratio is {best_M :.5e} grams with a spin value of {best_a_star}. 
+It had a Beta value of {best_Beta :.5e}.
+The required dark-matter fraction of PBHs needed to match today's observation of baryon asymmetry (6e-10) is {best_req_fPBH}.
+A parameter-independent constraint on eps_CP and fPBH(the CP violation parameter) is {best_req_eps_fPBH}.
+""" )

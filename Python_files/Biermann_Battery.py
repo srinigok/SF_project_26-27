@@ -6,17 +6,17 @@ from tqdm import tqdm
 from Params import (
       M1D,
       a_star, 
-      iterations,    
+      biermann_iterations,    
       resolution,
       n_rel,
       K,
-      m_p,
       e,
       G,
       c,
       Z,
       k_B,
-      time_step_correction
+      time_step_correction,
+      cosmic_plasma_state
 )
 from Kerr_Metric import (
       calculate_Z_1,
@@ -37,9 +37,8 @@ from Fishbone_Moncrief import (
       calculate_h,
       calculate_h_density,
       calculate_T_r,
-      calculate_e_n,
-      calculate_e_p,
       calculate_e_T,
+      calculate_bounded_r_in,
 )
 from Paths import SEED_FIELDS_DIR
 from Pause_utils import wait_if_paused
@@ -68,19 +67,18 @@ def calculate_gamma(v_phi):
          gamma = 1.0 / (np.sqrt(1 - v_phi**2))
          return gamma
 
-def calculate_curl(vector_field, r_physc, theta_physc, r3D_phys, theta3D_phys):
+def calculate_curl(vector_field, r_physc, theta_physc, h1, h2, h3):
          V_r = vector_field[0]
          V_theta = vector_field[1]
          V_phi = vector_field[2]
 
-         grad_V_phi_sin = np.gradient(V_phi*np.sin(theta3D_phys), r_physc, theta_physc)
-         grad_V_r = np.gradient(V_r, r_physc, theta_physc)
-         grad_r_V_phi = np.gradient(r3D_phys*V_phi, r_physc, theta_physc)
-         grad_r_V_theta = np.gradient(r3D_phys*V_theta, r_physc, theta_physc)
-         
-         curl_r = (1.0/(r3D_phys*np.sin(theta3D_phys)))*(grad_V_phi_sin[1])
-         curl_theta = -(1.0/r3D_phys)*grad_r_V_phi[0]
-         curl_phi = (1.0/r3D_phys)*((grad_r_V_theta[0]) - grad_V_r[1])
+         grad_h3_V_phi = np.gradient(h3*V_phi, r_physc, theta_physc)
+         grad_h2_V_theta = np.gradient(h2*V_theta, r_physc, theta_physc)
+         grad_h1_V_r = np.gradient(h1*V_r, r_physc, theta_physc)
+
+         curl_r = grad_h3_V_phi[1] / (h2*h3)
+         curl_theta = -grad_h3_V_phi[0] / (h1*h3)
+         curl_phi = (grad_h2_V_theta[0] - grad_h1_V_r[1]) / (h1*h2)
 
          return np.array([curl_r, curl_theta, curl_phi])
 
@@ -90,7 +88,7 @@ def calculate_curl(vector_field, r_physc, theta_physc, r3D_phys, theta3D_phys):
 # Current mass- all future functions will be run for this mass, and it will loop back to run the next mass in the series until the range of test masses is complete.
 if __name__ == "__main__":
       for i, M_C_grams in enumerate(M1D):
-            M_C_cm = M_C_grams * (G/c**2)
+            M_C_cm = M_C_grams*(G/c**2)
             for j, a_star_C in enumerate(a_star):
 
                   wait_if_paused()
@@ -102,10 +100,10 @@ if __name__ == "__main__":
                   Z_2 = calculate_Z_2(a_star_C, Z_1)
                   r_isco = calculate_r_isco(M_C_cm, Z_1, Z_2)   
                   r_isco_code = r_isco/M_C_cm  
-                  r_in_code = np.maximum(r_isco_code, 3.01)
+                  r_in_code = calculate_bounded_r_in(a_star_C)
 
                   # Physical spatial coordinates: r - radial coordinate; theta - polar coordinate; phi = azimuthal coordinate
-                  r_physc = np.linspace(1.001*r_isco, 10.0*M_C_cm, resolution)
+                  r_physc = np.linspace(1.001*r_isco, 25.0*M_C_cm, resolution)
                   theta_physc = np.linspace(0.1, np.pi - 0.1, resolution)
                   r_code = r_physc / M_C_cm
 
@@ -122,12 +120,15 @@ if __name__ == "__main__":
                   g_thetatheta = calculate_g_thetatheta(sigma)
                   g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
                   g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
+                  h1 = np.sqrt(sigma/delta)
+                  h2 = np.sqrt(sigma)
+                  h3 = np.sqrt(A/sigma)*np.sin(theta3D_phys)
 
                   delta_code = calculate_delta(r3D_code, 1.0, a_star_C)
                   sigma_code = calculate_sigma(r3D_code, 1.0, a_star_C, theta3D_phys)
                   A_code = calculate_A(r3D_code, 1.0, a_star_C, theta3D_phys, delta_code)
 
-                  l_code = np.sqrt(1.05)*calculate_l(r_in_code, a_star_C, 1.0)
+                  l_code = np.sqrt(1.02)*calculate_l(r_in_code, a_star_C, 1.0)
                   l_phys = l_code*M_C_cm
             
                   ln_h = calculate_ln_h(r_in_code, a_star_C, 1.0, r3D_code, theta3D_phys, delta_code, sigma_code, A_code, l_code )
@@ -136,44 +137,45 @@ if __name__ == "__main__":
                   x3D_code = np.sqrt(r3D_code)
                   T_r = calculate_T_r(x3D_code)
 
-                  mass_scaling_factor = (1e11/M_C_grams)**2
-                  pressure_scaling_factor = mass_scaling_factor**(4/3)
-
-                  e_n = calculate_e_n(h_density, m_p) * mass_scaling_factor
-                  n_floor = np.max(e_n)*1e-6
-                  e_n_safe = np.where(e_n > n_floor, e_n, n_floor)
-
-                  e_p = calculate_e_p(h, h_density, T_r, c)*pressure_scaling_factor
-                  p_floor = np.max(e_p)*1e-6
-                  e_p_safe = np.where(e_p > p_floor, e_p, p_floor)
-                  e_T = calculate_e_T(e_n_safe, e_p_safe, k_B)
-
-                  # Finding the maximum values of the electron number density and pressure, and normalizing them to 1 for the purpose of calculating the gradients and reducing the risk of errors due to overflow.
-                  n_max = np.max(e_n_safe)
-                  e_n_code = e_n_safe/n_max
-                  p_max = np.max(e_p_safe)
-                  e_p_code = e_p_safe/p_max
-
-                  # Taking the raw gradients in Cartesian coordinates of the electron number density, pressure, and temperature.
-                  cart_grad_e_p_code = np.gradient(e_p_code, r_code, theta_physc)
-         
-                                          
-                  # Transforming the raw Cartesian gradients into Boyer-Lindquist ones.
-                  grad_e_p = np.array([ 
-                        cart_grad_e_p_code[0],
-                        cart_grad_e_p_code[1] / r3D_code,
-                        np.zeros_like(r3D_code)
-                  ])
-
-                  biermann_scale = (c*p_max)/(n_max*M_C_cm)
-
-                  # Running the various functions before the time loop:
                   alpha_g = calculate_alpha_g(sigma, A, delta)
                   beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
                   Omega = calculate_Omega(g_tphi, l_phys, g_tt, g_phiphi)
                   v_phi = calculate_v_phi(Omega, beta_phi, alpha_g, g_phiphi)
                   v_phi = np.clip(v_phi, -0.999, 0.999)
                   gamma = calculate_gamma(v_phi)
+
+
+
+                  cosmo = cosmic_plasma_state(M_C_grams)
+                  rho_shape = h_density/max(float(np.max(h_density)), 1e-30)
+                  p_raw = ((h - 1.0)*h_density)/(4.0*(1.0 + T_r))
+                  p_shape = p_raw/max(float(np.max(p_raw)), 1e-30)
+            
+                  e_n_safe = cosmo["n_e_op"]*(1.0 + rho_shape)
+                  e_p_safe = cosmo["P_e_op"]*(1.0 + p_shape)
+                  e_T = calculate_e_T(e_n_safe, e_p_safe, k_B)
+
+                  n_max = float(np.max(e_n_safe))
+                  p_max = float(np.max(e_p_safe))
+                  biermann_scale = p_max/n_max
+
+                  # Finding the maximum values of the electron number density and pressure, and normalizing them to 1 for the purpose of calculating the gradients and reducing the risk of errors due to overflow.
+             
+                  e_n_code = e_n_safe/n_max
+
+                  e_p_code = e_p_safe/p_max
+
+                  # Taking the raw gradients in Cartesian coordinates of the electron number density, pressure, and temperature.
+                  cart_grad_e_p_code = np.gradient(alpha_g*e_p_code, r_physc, theta_physc)
+                                          
+                  # Transforming the raw Cartesian gradients into Boyer-Lindquist ones.
+                  grad_e_p = np.array([ 
+                        cart_grad_e_p_code[0] / h1,
+                        cart_grad_e_p_code[1] / h2,
+                        np.zeros_like(h1)
+                  ])
+
+                  # Running the various functions before the time loop:
 
                   # Defining the various vector fields
 
@@ -187,58 +189,67 @@ if __name__ == "__main__":
                   B_field = np.zeros((3, resolution, resolution))
 
                   # The azimuthal angle is the only one that is affected for both the gravitomagnetic potential and the Eularian 3-velocity
-                  beta_vec[2] = beta_phi * np.sqrt(g_phiphi)*c
-                  v_vec[2] = v_phi * c
+                  beta_vec[2] = beta_phi*np.sqrt(g_phiphi)*c
+                  v_vec[2] = v_phi*c
 
                   # Time stepping definitions
                   dr_code = r_code[1] - r_code[0]
                   dr_phys = r_physc[1] - r_physc[0]
                   dt = time_step_correction*(dr_phys/c)
 
-                  clip_limit = 1e37*(1e7/M_C_grams)**2
+                  clip_limit = 10.0*np.sqrt(8.0*np.pi*cosmo["P_tot_op"]) / dt
 
                   # line 3_in2 calculations- it is a static value so it doesn't need to be in the time loop.
-                  line_3_in2 = -1.0 * (grad_e_p/(e_n_code*gamma))
-                  line_3_in2 = np.clip(line_3_in2, -1e15, 1e15)
+                  line_3_in2 = -1.0*(grad_e_p/(e_n_code*gamma))
+      
                   
 
 
                   # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
-                  for i in tqdm(range(iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
+                  for step in tqdm(range(biermann_iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
 
                         wait_if_paused()
                         
                         # Calculating the curl of the mag field, used in all 3 lines.
-                        curl_B = calculate_curl(B_field, r_physc, theta_physc, r3D_phys, theta3D_phys)
+                        curl_B = calculate_curl(B_field, r_physc, theta_physc, h1, h2, h3)
 
                         # functions derived inside the time loop because they depend on the B field
-                        j_vec = (c)/(4*np.pi) * curl_B
+                        j_vec = (c)/(4*np.pi)*curl_B
 
-                        v_dot_j = np.sum(v_vec * j_vec, axis=0)
+                        v_dot_j = np.sum(v_vec*j_vec, axis=0)
 
-                        kappa = 1.0 + (Z*v_dot_j)/((Z + 1.0)*e*e_n_safe*gamma)
+                        kappa = 1.0 + (Z*v_dot_j)/((Z + 1.0)*e*e_n_safe*gamma*(c**2))
 
                         line_1_inside = ((alpha_g*v_vec)/(kappa) - beta_vec)
                         line_1_cross = np.cross(line_1_inside, B_field, axisa=0, axisb=0, axisc=0)
-                        line_1 = calculate_curl(line_1_cross, r_physc, theta_physc, r3D_phys, theta3D_phys)
+                        line_1 = calculate_curl(line_1_cross, r_physc, theta_physc, h1, h2, h3)
 
                         # Line 2 is skipped, the conducivity of the plasma is so high that eta = 0, canceling out the second line.
 
-                        line_3_out = (alpha_g)/((Z+1)*e*kappa)
+                        
                         j_cross_B = np.cross(j_vec, B_field, axisa=0, axisb=0, axisc=0)
-                        line_3_in1 = (j_cross_B/(e_n_safe*gamma))
-                        line_3_complete = line_3_out*(line_3_in1 + (line_3_in2*biermann_scale))
-                        line_3 = calculate_curl(line_3_complete, r_physc, theta_physc, r3D_phys, theta3D_phys)
+                        E_hall = (alpha_g / (e*kappa*e_n_safe*gamma))*j_cross_B
+                        E_bier = (c / (e*kappa))*line_3_in2*biermann_scale
+                        line_3 = calculate_curl(E_hall + E_bier, r_physc, theta_physc, h1, h2, h3)
 
                         dB_dt_total = np.clip(line_1 - line_3, -clip_limit, clip_limit)
                         B_field += (dB_dt_total*dt)
 
+                        # Boundary conditions
+                        B_field[:, :, 0] = 0.0
+                        B_field[:, :, -1] = 0.0
+                        B_field[:, 0, :] = B_field[:, 1, :]
+                        B_field[:, -1, :] = B_field[:, -2, :]
+
+
+
+                  
                   # Saving the results to a .npz file for later use and data storage.
                   overall_path = str(SEED_FIELDS_DIR)
-                  folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
+                  folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{biermann_iterations}_{resolution}"
                   new_folder_full = os.path.join(overall_path, folder_name)
                   os.makedirs(new_folder_full, exist_ok=True)
-                  full_path = os.path.join(new_folder_full, f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{iterations}_{resolution}.npz")
+                  full_path = os.path.join(new_folder_full, f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{biermann_iterations}_{resolution}.npz")
                   np.savez(full_path,
                         B_field = B_field,
                         r_physc = r_physc,

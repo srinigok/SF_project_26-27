@@ -26,7 +26,7 @@ def main():
     run_script("Photon_decay_chiral.py")
     print("The simulation is complete. The closest mass and spin combination to the current asymmetry ratio has been printed above, and the final results have been saved to a .npz file in the Results folder.")
 
-    print("The construction of 6 graphs showing the properties of the simulation is starting.")
+    print("The construction of graphs showing the properties of the simulation is starting.")
     run_script("Visualize_results.py")
     print("The visualizations are finished.")
 
