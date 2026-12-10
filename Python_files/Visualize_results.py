@@ -10,9 +10,8 @@ import matplotlib.ticker as mticker
 from matplotlib.patches import Circle, Patch
 from matplotlib.lines import Line2D
 from scipy.integrate import solve_ivp
-from scipy.interpolate import RegularGridInterpolator, RectBivariateSpline
-from scipy.ndimage import gaussian_filter
-
+from scipy.interpolate import RegularGridInterpolator, RectBivariateSpline, CubicSpline
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from Paths import (
     MRI_DYNAMO_DIR, 
     SEED_FIELDS_DIR
@@ -35,7 +34,8 @@ from Params import (
     target_Beta, 
     biermann_iterations,
     cosmic_plasma_state,
-    entropy_dilution
+    entropy_dilution,
+    t_op_mult
 )
 from Kerr_Metric import (
     calculate_Z_1, 
@@ -279,12 +279,26 @@ for (im, ja), (steps, vals) in histories.items():
     ax.plot(steps, vals, color=cmap1(norm_m(M1D[im])), alpha=0.25, lw=0.85, rasterized=True)
 s_best, v_best = histories[(best_im, best_ja)]
 ax.plot(s_best, v_best, color="cyan", lw=2.4, zorder=8, label=f"Best Fit (M = {best_M:.2e} g, a* = {best_a:.2f})")
-ax.axhline(schwinger_limit, color="cyan", ls="--", lw=1.8, zorder=7, label=f"Schwinger Limit ({schwinger_limit:.2e} G)")
+
+all_vals = np.concatenate([v[np.isfinite(v) & (v > 0)] for _, v in histories.values()])
+ymin_data, ymax_data = float(np.min(all_vals)), float(np.max(all_vals))
+if schwinger_limit >= ymin_data * 0.1:
+    ax.axhline(schwinger_limit, color="cyan", ls="--", lw=1.8, zorder=3,
+               label=f"Schwinger Limit ({schwinger_limit:.2e} G)")
+    ax.set_ylim(min(ymin_data, schwinger_limit) * 0.2, ymax_data * 3.5)
+    ax.legend(loc="lower right", framealpha=0.88).set_zorder(10)
+else:
+    ax.set_ylim(ymin_data * 0.08, ymax_data * 3.5)
+    margin_exp = int(np.floor(np.log10(ymin_data / schwinger_limit)))
+    handles, labels = ax.get_legend_handles_labels()
+    handles.append(Line2D([0], [0], color="cyan", ls="--", lw=1.8))
+    labels.append(rf"Exceeds $B_S = {schwinger_limit:.2e}$ G by $>10^{{{margin_exp}}}\times$")
+    ax.legend(handles=handles, labels=labels, loc="lower right", framealpha=0.88).set_zorder(10)
+
 add_cbar(fig, cm.ScalarMappable(cmap=cmap1, norm=norm_m), ax, "Primordial Black Hole Mass M (g)")
 ax.set(yscale="log", xlim=(0, iterations), xlabel="Time Step (Iterations)",
        ylabel="Peak Magnetic Field Strength |B|max (Gauss)",
        title="Maximum Magnetic Field Evolution Across PBH Masses")
-ax.legend(loc="lower right")
 ax.grid(True, which="both", alpha=0.22)
 save(fig, "Graph01_B_max_Evolution")
 
@@ -362,7 +376,7 @@ ax1.legend(loc="upper left")
 ax2.plot(r_best, Bmag_2d[:, eq_idx], color="deepskyblue", lw=2.3, label="Total Field |B|")
 ax2.plot(r_best, np.abs(Bphi_2d[:, eq_idx]), color="orange", lw=1.8, ls="--", label=r"Toroidal $|B_\phi|$")
 ax2.plot(r_best, np.hypot(Br_2d[:, eq_idx], Bth_2d[:, eq_idx]), color="limegreen", lw=1.8, ls=":", label=r"Poloidal $|B_p|$")
-ax2.plot(r_best, np.sqrt(8*np.pi*ep_2d[:, eq_idx]*(106.75/3.5)), color="white", lw=2.0, ls="-.", label=r"Equipartition $B_0 = \sqrt{8\pi P_e}$")
+ax2.plot(r_best, np.sqrt(8*np.pi*ep_2d[:, eq_idx]*(106.75/3.5)), color="white", lw=2.0, ls="-.", label=r"Equipartition $B_0 = \sqrt{8\pi P_{\mathrm{tot}}}$")
 ax2.axhline(schwinger_limit, color="cyan", lw=1.8, ls="--", label="Schwinger Limit Bs")
 ax2.set(yscale="log", xlim=(r_min, r_max), xlabel=r"Equatorial Radius $r / r_g$", ylabel="Magnetic Field Strength (Gauss)",
         title=f"Equatorial Field vs. Equipartition (M = {best_M:.2e} g, a* = {best_a:.2f})")
@@ -381,9 +395,11 @@ ax1.set(yscale="log", xlabel="Time Step (Iterations)", ylabel=r"Growth Rate $|\D
 ax1.grid(True, which="both", alpha=0.22)
 ax1.legend(loc="upper right")
 
+t_form = 1e-23 * (M1D / 1e15)
 ax2.plot(M1D, (5120*np.pi*G**2*M1D**3) / (h_bar*c**4), color="red", lw=2.3, label=r"Hawking Evaporation $t_{\mathrm{evap}}$")
-ax2.plot(M1D, 1e-23*(M1D / 1e15), color="orange", lw=2.0, ls="--", label=r"PBH Formation Time $t_{\mathrm{form}}$")
-ax2.plot(M1D, dt_grid[:, best_ja]*iterations, "o-", color="deepskyblue", lw=2.3, ms=4, label=f"Dynamo Window (N = {iterations} steps)")
+ax2.plot(M1D, t_op_mult * t_form, color="limegreen", lw=2.1, ls="-.", label=r"Dynamo Operating Epoch $t_{\mathrm{op}}$")
+ax2.plot(M1D, dt_grid[:, best_ja]*iterations, "o-", color="deepskyblue", lw=2.3, ms=4, label=f"Simulated Saturation Window (N = {iterations})")
+ax2.plot(M1D, t_form, color="orange", lw=2.0, ls="--", label=r"PBH Formation Time $t_{\mathrm{form}}$")
 ax2.axvline(best_M, color="cyan", lw=1.6, ls=":", label=f"Best-Fit M = {best_M:.2e} g")
 ax2.set(xscale="log", yscale="log", xlabel="Primordial Black Hole Mass M (g)", ylabel="Physical Timescale (seconds)",
         title="Physical Timescale Hierarchy: Amplification vs. Evaporation")
@@ -452,24 +468,39 @@ save(fig, "Graph12_Poloidal_Field_Components_Rz")
 # Graph 13: Axisymmetric Equatorial Cross-Section with Simulated Field Lines
 fig, ax = plt.subplots(figsize=(9.2, 8.4))
 phi_1d = np.linspace(0, 2*np.pi, 180)
-r_eq = np.linspace(r_min, r_max, len(r_best)*5)
+r_eq = np.linspace(r_min, r_max, len(r_best)*8)
 R_eq, Phi_eq = np.meshgrid(r_eq, phi_1d, indexing="ij")
-B_eq = np.tile(np.interp(r_eq, r_best, Bmag_2d[:, eq_idx])[:, None], (1, len(phi_1d)))
+
+eq_band = np.abs(th_best - np.pi / 2) <= 0.25
+Bmag_1d = np.sqrt(np.mean(Bmag_2d[:, eq_band]**2, axis=1))
+Bmag_smooth = 10 ** CubicSpline(r_best, np.log10(np.maximum(Bmag_1d, 1e-30)))(r_eq)
+B_eq = np.tile(Bmag_smooth[:, None], (1, len(phi_1d)))
+
 p13 = ax.pcolormesh(R_eq*np.cos(Phi_eq), R_eq*np.sin(Phi_eq), B_eq, cmap="magma",
                     norm=mcolors.LogNorm(B_eq.min(), B_eq.max()), shading="gouraud", rasterized=True)
-add_cbar(fig, p13, ax, "Equatorial Magnetic Field Strength |B| (Gauss)")
+add_cbar(fig, p13, ax, "Equatorial RMS Magnetic Field Strength |B| (Gauss)")
 
-g1d = np.linspace(-r_max, r_max, 140)
+g1d = np.linspace(-r_max, r_max, 240)
 Xg, Yg = np.meshgrid(g1d, g1d)
 Rg, Phig = np.hypot(Xg, Yg), np.arctan2(Yg, Xg)
-Br_i = np.interp(Rg, r_best, Br_2d[:, eq_idx])
-Bphi_i = np.interp(Rg, r_best, Bphi_2d[:, eq_idx])
+r_clip = np.clip(Rg, r_min, r_max)
+
+Br_1d = gaussian_filter1d(np.mean(Br_2d[:, eq_band], axis=1), sigma=0.8)
+Bphi_1d = gaussian_filter1d(np.mean(Bphi_2d[:, eq_band], axis=1), sigma=0.8)
+Br_i = CubicSpline(r_best, Br_1d)(r_clip)
+Bphi_i = CubicSpline(r_best, Bphi_1d)(r_clip)
+
 Bn = np.hypot(Br_i, Bphi_i)
-bad = (Rg < r_min) | (Rg > r_max) | (Bn == 0)
-with np.errstate(divide="ignore", invalid="ignore"):
-    ax.streamplot(g1d, g1d, np.ma.masked_where(bad, (Br_i*np.cos(Phig) - Bphi_i*np.sin(Phig)) / Bn),
-                  np.ma.masked_where(bad, (Br_i*np.sin(Phig) + Bphi_i*np.cos(Phig)) / Bn),
-                  color="cyan", linewidth=1.05, density=1.1, arrowsize=1.15)
+in_disc = (Rg >= r_min) & (Rg <= r_max)
+b_scale = float(np.percentile(Bn[in_disc], 25))
+
+bad = (~in_disc) | (Bn < 0.08 * b_scale)
+denom = np.hypot(Bn, 0.20 * b_scale)
+Ux = np.ma.masked_where(bad, (Br_i*np.cos(Phig) - Bphi_i*np.sin(Phig)) / denom)
+Uy = np.ma.masked_where(bad, (Br_i*np.sin(Phig) + Bphi_i*np.cos(Phig)) / denom)
+
+ax.streamplot(g1d, g1d, Ux, Uy, color="cyan", linewidth=1.1, density=1.0,
+              arrowsize=1.15, minlength=0.35, broken_streamlines=False)
 ax.add_patch(Circle((0, 0), r_min, color="black", zorder=8))
 ax.add_patch(Circle((0, 0), r_hor, color="black", ec="cyan", lw=1.8, zorder=10))
 ax.set(aspect="equal", xlim=(-r_max*1.06, r_max*1.06), ylim=(-r_max*1.06, r_max*1.06), xlabel=r"$x / r_g$", ylabel=r"$y / r_g$")
@@ -500,14 +531,15 @@ ax.plot_surface(Rd*np.cos(Phid), Rd*np.sin(Phid), np.zeros_like(Rd),
 
 Z1_b = calculate_Z_1(best_a)
 r_isco_b = float(calculate_r_isco(1.0, Z1_b, calculate_Z_2(best_a, Z1_b)))
-Rg, Thg = np.meshgrid(np.linspace(calculate_bounded_r_in(best_a), r_max, 120), np.linspace(0.1, np.pi - 0.1, 120), indexing="ij")
+r_torus_max = max(r_max * 1.15, 28.0)
+Rg, Thg = np.meshgrid(np.linspace(calculate_bounded_r_in(best_a), r_torus_max, 140), np.linspace(0.1, np.pi - 0.1, 140), indexing="ij")
 lnh_3d = fm_ln_h(best_a, Rg, Thg)
 lnh_3d[-1, :] = -1e-4
 seg = max(contourpy.contour_generator(x=Rg*np.sin(Thg), y=Rg*np.cos(Thg), z=lnh_3d).lines(0.0), key=len)
 seg = np.vstack([seg[::4], seg[0]])
 Rs, Phis = np.meshgrid(seg[:, 0], np.linspace(0, 2*np.pi, 64), indexing="ij")
 Zs, _ = np.meshgrid(seg[:, 1], np.linspace(0, 2*np.pi, 64), indexing="ij")
-ax.plot_surface(Rs*np.cos(Phis), Rs*np.sin(Phis), Zs, cmap="magma", alpha=0.18, edgecolor="none", rasterized=True)
+ax.plot_surface(Rs*np.cos(Phis), Rs*np.sin(Phis), Zs, cmap="magma", alpha=0.28, edgecolor="none", rasterized=True)
 
 R2, T2 = np.meshgrid(r_best, th_best, indexing="ij")
 d2 = calculate_delta(R2, 1.0, best_a)
@@ -539,10 +571,10 @@ for k, dth in enumerate([0.0, 0.10, 0.20, 0.30, 0.42]):
             ax.plot(xl, yl, zl, color=col, lw=3.4, alpha=0.13)
             ax.plot(xl, yl, zl, color=col, lw=1.25, alpha=0.90)
 
-lim3 = r_max*0.96
-zlim3 = min(r_max*0.72, max(5.0, float(np.max(np.abs(seg[:, 1])))*1.05))
+lim3 = max(r_max, float(np.max(seg[:, 0]))) * 1.05
+zlim3 = max(float(np.max(np.abs(seg[:, 1]))) * 1.25, lim3 * 0.45)
 ax.set(xlim=(-lim3, lim3), ylim=(-lim3, lim3), zlim=(-zlim3, zlim3))
-ax.set_box_aspect((1, 1, 0.72))
+ax.set_box_aspect((1, 1, zlim3 / lim3))
 for pane in (ax.xaxis, ax.yaxis, ax.zaxis):
     pane.set_pane_color((0.02, 0.02, 0.04, 1.0))
 ax.set_xlabel(r"$X / r_g$", labelpad=10)
