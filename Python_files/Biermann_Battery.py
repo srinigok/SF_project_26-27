@@ -1,6 +1,8 @@
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import os
+import sys
+import time
 import numpy as np
 from tqdm import tqdm
 from Params import (
@@ -14,7 +16,6 @@ from Params import (
       G,
       c,
       Z,
-      k_B,
       time_step_correction,
       cosmic_plasma_state
 )
@@ -26,8 +27,6 @@ from Kerr_Metric import (
       calculate_sigma,
       calculate_A,
       calculate_g_tt,
-      calculate_g_rr,
-      calculate_g_thetatheta,
       calculate_g_phiphi,
       calculate_g_tphi
 )
@@ -37,11 +36,15 @@ from Fishbone_Moncrief import (
       calculate_h,
       calculate_h_density,
       calculate_T_r,
-      calculate_e_T,
       calculate_bounded_r_in,
 )
-from Paths import SEED_FIELDS_DIR
-from Pause_utils import wait_if_paused
+from utils import (
+    wait_if_paused,
+    save_npz_atomic,
+    get_seed_dir,
+    seed_path,
+    fmt_elapsed
+)
 
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
@@ -67,14 +70,14 @@ def calculate_gamma(v_phi):
          gamma = 1.0 / (np.sqrt(1 - v_phi**2))
          return gamma
 
-def calculate_curl(vector_field, r_physc, theta_physc, h1, h2, h3):
+def calculate_curl(vector_field, dr_phys, dtheta_phys, h1, h2, h3):
          V_r = vector_field[0]
          V_theta = vector_field[1]
          V_phi = vector_field[2]
 
-         grad_h3_V_phi = np.gradient(h3*V_phi, r_physc, theta_physc)
-         grad_h2_V_theta = np.gradient(h2*V_theta, r_physc, theta_physc)
-         grad_h1_V_r = np.gradient(h1*V_r, r_physc, theta_physc)
+         grad_h3_V_phi = np.gradient(h3*V_phi, dr_phys, dtheta_phys)
+         grad_h2_V_theta = np.gradient(h2*V_theta, dr_phys, dtheta_phys)
+         grad_h1_V_r = np.gradient(h1*V_r, dr_phys, dtheta_phys)
 
          curl_r = grad_h3_V_phi[1] / (h2*h3)
          curl_theta = -grad_h3_V_phi[0] / (h1*h3)
@@ -87,19 +90,46 @@ def calculate_curl(vector_field, r_physc, theta_physc, h1, h2, h3):
 
 # Current mass- all future functions will be run for this mass, and it will loop back to run the next mass in the series until the range of test masses is complete.
 if __name__ == "__main__":
-      for i, M_C_grams in enumerate(M1D):
-            M_C_cm = M_C_grams*(G/c**2)
-            for j, a_star_C in enumerate(a_star):
 
-                  wait_if_paused()
-                  
+      os.makedirs(get_seed_dir(), exist_ok=True)
+      todo = [
+            (M, a)
+            for M in M1D
+            for a in a_star
+            if not os.path.exists(seed_path(M, a))
+      ]
+
+      skipped = len(M1D) * len(a_star) - len(todo)
+      if skipped:
+            print(f"Resuming Biermann sweep: {skipped} already done, {len(todo)} remaining.")
+      if not todo:
+            print("All Biermann seed files already exist. Skipping sweep.")
+            sys.exit(0)
+
+      t_start = time.perf_counter()
+      paused_total = 0.0
+
+      with tqdm(
+            todo,
+            desc="Biermann Sweep",
+            dynamic_ncols=True,
+            ascii=True,
+            position=0,
+            bar_format="{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} [{elapsed} / {postfix}]",
+      ) as overall:
+            
+            overall.set_postfix_str("estimating...")
+
+            for done, (M_C_grams, a_star_C) in enumerate(overall, start=1):
+                  M_C_cm = M_C_grams * (G / c**2)
+                  out_path = seed_path(M_C_grams, a_star_C)
+
                   a_C_cm = a_star_C*M_C_cm
 
                   # r_isco- needed for the definition of the radial grid.
                   Z_1 = calculate_Z_1(a_star_C)
                   Z_2 = calculate_Z_2(a_star_C, Z_1)
-                  r_isco = calculate_r_isco(M_C_cm, Z_1, Z_2)   
-                  r_isco_code = r_isco/M_C_cm  
+                  r_isco = calculate_r_isco(M_C_cm, Z_1, Z_2)
                   r_in_code = calculate_bounded_r_in(a_star_C)
 
                   # Physical spatial coordinates: r - radial coordinate; theta - polar coordinate; phi = azimuthal coordinate
@@ -107,17 +137,15 @@ if __name__ == "__main__":
                   theta_physc = np.linspace(0.1, np.pi - 0.1, resolution)
                   r_code = r_physc / M_C_cm
 
-                  # Combining into a 3D grid
+                  # Combining into a 2D axisymmetric grid
                   r3D_code, theta3D_phys = np.meshgrid(r_code, theta_physc, indexing="ij")
                   r3D_phys, theta3D_phys = np.meshgrid(r_physc, theta_physc, indexing="ij")
 
-                  # Rerunning the Kerr Metric and Fishhbone-Moncrief equations for the physical coordinates and properties of the PBH and the surrounding environment.
+                  # Rerunning the Kerr Metric and Fishbone-Moncrief equations for the physical coordinates and properties of the PBH and the surrounding environment.
                   delta = calculate_delta(r3D_phys, M_C_cm, a_C_cm)
                   sigma = calculate_sigma(r3D_phys, M_C_cm, a_C_cm, theta3D_phys)
                   A = calculate_A(r3D_phys, M_C_cm, a_C_cm, theta3D_phys, delta)
                   g_tt = calculate_g_tt(M_C_cm, r3D_phys, sigma)
-                  g_rr = calculate_g_rr(sigma, delta)
-                  g_thetatheta = calculate_g_thetatheta(sigma)
                   g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
                   g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
                   h1 = np.sqrt(sigma/delta)
@@ -153,7 +181,6 @@ if __name__ == "__main__":
             
                   e_n_safe = cosmo["n_e_op"]*(1.0 + rho_shape)
                   e_p_safe = cosmo["P_e_op"]*(1.0 + p_shape)
-                  e_T = calculate_e_T(e_n_safe, e_p_safe, k_B)
 
                   n_max = float(np.max(e_n_safe))
                   p_max = float(np.max(e_p_safe))
@@ -165,7 +192,7 @@ if __name__ == "__main__":
 
                   e_p_code = e_p_safe/p_max
 
-                  # Taking the raw gradients in Cartesian coordinates of the electron number density, pressure, and temperature.
+                  # Taking the raw gradients in Cartesian coordinates of the electron pressure.
                   cart_grad_e_p_code = np.gradient(alpha_g*e_p_code, r_physc, theta_physc)
                                           
                   # Transforming the raw Cartesian gradients into Boyer-Lindquist ones.
@@ -182,19 +209,19 @@ if __name__ == "__main__":
                   # beta vector (gravitomagnetic potential):
                   beta_vec = np.zeros((3, resolution, resolution))
 
-                  # v vector (Eularian 3-velocity):
+                  # v vector:
                   v_vec = np.zeros((3, resolution, resolution))
 
                   # hypermagnetic field B:
                   B_field = np.zeros((3, resolution, resolution))
 
-                  # The azimuthal angle is the only one that is affected for both the gravitomagnetic potential and the Eularian 3-velocity
+                  # The azimuthal angle:
                   beta_vec[2] = beta_phi*np.sqrt(g_phiphi)*c
                   v_vec[2] = v_phi*c
 
                   # Time stepping definitions
-                  dr_code = r_code[1] - r_code[0]
                   dr_phys = r_physc[1] - r_physc[0]
+                  dtheta_phys = theta_physc[1] - theta_physc[0]
                   dt = time_step_correction*(dr_phys/c)
 
                   clip_limit = 10.0*np.sqrt(8.0*np.pi*cosmo["P_tot_op"]) / dt
@@ -206,12 +233,20 @@ if __name__ == "__main__":
 
 
                   # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
-                  for step in tqdm(range(biermann_iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
-
-                        wait_if_paused()
+                  for step in tqdm(
+                  range(biermann_iterations),
+                        desc=f"M={float(M_C_grams):.2e}g a*={a_star_C:.3f}",
+                        leave=False,
+                        position=1,
+                        dynamic_ncols=True,
+                        mininterval=0.5,
+                        ascii=True,
+                  ):
+                        if step % 200 == 0:
+                              paused_total += wait_if_paused()
                         
                         # Calculating the curl of the mag field, used in all 3 lines.
-                        curl_B = calculate_curl(B_field, r_physc, theta_physc, h1, h2, h3)
+                        curl_B = calculate_curl(B_field, dr_phys, dtheta_phys, h1, h2, h3)
 
                         # functions derived inside the time loop because they depend on the B field
                         j_vec = (c)/(4*np.pi)*curl_B
@@ -222,15 +257,14 @@ if __name__ == "__main__":
 
                         line_1_inside = ((alpha_g*v_vec)/(kappa) - beta_vec)
                         line_1_cross = np.cross(line_1_inside, B_field, axisa=0, axisb=0, axisc=0)
-                        line_1 = calculate_curl(line_1_cross, r_physc, theta_physc, h1, h2, h3)
+                        line_1 = calculate_curl(line_1_cross, dr_phys, dtheta_phys, h1, h2, h3)
 
                         # Line 2 is skipped, the conducivity of the plasma is so high that eta = 0, canceling out the second line.
-
                         
                         j_cross_B = np.cross(j_vec, B_field, axisa=0, axisb=0, axisc=0)
                         E_hall = (alpha_g / (e*kappa*e_n_safe*gamma))*j_cross_B
                         E_bier = (c / (e*kappa))*line_3_in2*biermann_scale
-                        line_3 = calculate_curl(E_hall + E_bier, r_physc, theta_physc, h1, h2, h3)
+                        line_3 = calculate_curl(E_hall + E_bier, dr_phys, dtheta_phys, h1, h2, h3)
 
                         dB_dt_total = np.clip(line_1 - line_3, -clip_limit, clip_limit)
                         B_field += (dB_dt_total*dt)
@@ -241,18 +275,21 @@ if __name__ == "__main__":
                         B_field[:, 0, :] = B_field[:, 1, :]
                         B_field[:, -1, :] = B_field[:, -2, :]
 
-
-
+                  if not np.all(np.isfinite(B_field)):
+                        raise FloatingPointError(f"Non-finite B_field at M={M_C_grams:.2e} g, a*={a_star_C:.3f}")
                   
-                  # Saving the results to a .npz file for later use and data storage.
-                  overall_path = str(SEED_FIELDS_DIR)
-                  folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{biermann_iterations}_{resolution}"
-                  new_folder_full = os.path.join(overall_path, folder_name)
-                  os.makedirs(new_folder_full, exist_ok=True)
-                  full_path = os.path.join(new_folder_full, f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{biermann_iterations}_{resolution}.npz")
-                  np.savez(full_path,
-                        B_field = B_field,
-                        r_physc = r_physc,
-                        theta_physc = theta_physc,
-                        e_n_safe = e_n_safe)
+                  save_npz_atomic(out_path, 
+                                 B_field = B_field, 
+                                 r_physc = r_physc, 
+                                 theta_physc = theta_physc, 
+                                 e_n_safe = e_n_safe)
+                  elapsed = time.perf_counter() - t_start - paused_total
+                  est_total = (elapsed / done) * len(todo)
+                  est_left = est_total - elapsed
+                  eta_clock = time.strftime("%I:%M %p", time.localtime(time.time() + est_left))
+
+                  overall.set_postfix_str(
+                        f"~{fmt_elapsed(est_total)} total | ~{fmt_elapsed(est_left)} left | ETA {eta_clock}",
+                        refresh=False,
+                  )
 

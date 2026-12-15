@@ -1,6 +1,8 @@
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Imports
 import os
+import sys
+import time
 import numpy as np
 from tqdm import tqdm
 from Params import (
@@ -16,7 +18,6 @@ from Params import (
     alpha_visc,
     time_step_correction,
     k_B,
-    biermann_iterations,
     cosmic_plasma_state,
     eps_CP,
     t_op_mult,
@@ -31,8 +32,6 @@ from Kerr_Metric import (
     calculate_sigma,
     calculate_A,
     calculate_g_tt,
-    calculate_g_rr,
-    calculate_g_thetatheta,
     calculate_g_phiphi,
     calculate_g_tphi
 )
@@ -54,8 +53,14 @@ from Biermann_Battery import (
     calculate_v_phi,
     calculate_Omega as calculate_Omega_Biermann
 )
-from Paths import SEED_FIELDS_DIR, MRI_DYNAMO_DIR
-from Pause_utils import wait_if_paused
+from utils import (
+    wait_if_paused, 
+    save_npz_atomic, 
+    get_amp_dir, 
+    seed_path, 
+    amp_path,
+    fmt_elapsed
+)
 
 #-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # MATH
@@ -144,29 +149,38 @@ def calculate_f_alphag_B_B0(alpha_g, B_field, B_0, B_phi):
     return f_alphag_B_B0
 
 if __name__ == "__main__":
-    for i, M_C_grams in enumerate(M1D):
-        M_C_cm = M_C_grams*(G/c**2)
-        for j, a_star_C in enumerate(a_star):
 
+    os.makedirs(get_amp_dir(), exist_ok=True)
 
-            MRI_path = str(MRI_DYNAMO_DIR)
-            MRI_folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
-            MRI_folder_full = os.path.join(MRI_path, MRI_folder_name)
-            os.makedirs(MRI_folder_full, exist_ok=True)
-            MRI_full_path = os.path.join(MRI_folder_full, f"Amp_M{float(M_C_grams):.1e}_a{float(a_star_C):.2f}_{iterations}_{resolution}.npz")
-            if os.path.exists(MRI_full_path):
-                continue            
-            
+    todo = [
+        (M, a)
+        for M in M1D
+        for a in a_star
+        if not os.path.exists(amp_path(M, a))
+    ]
+    skipped = len(M1D)*len(a_star) - len(todo)
+    if skipped:
+        print(f"Resuming Dynamo calculations: {skipped} already done, {len(todo)} remaining.")
+    if not todo:
+        print("All amplification .npz files exist, skipping.")
+        sys.exit(0)
+    t_start = time.perf_counter()
+    paused_total = 0.0
+    with tqdm(
+        todo,
+        desc = "Dynamo calculations",
+        dynamic_ncols = True,
+        ascii = True,
+        position = 0,
+        bar_format = "{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} [{elapsed} / {postfix}]"
 
-            # Loading file from Biermann_Battery.py
-
-            overall_path = str(SEED_FIELDS_DIR)
-            folder_name = f"Seed_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{biermann_iterations}_{resolution}"
-            seed_dir = os.path.join(overall_path, folder_name)
-            seed_name = f"Seed_mag_field_M{float(M_C_grams):.1e}_a{a_star_C:.2f}_{biermann_iterations}_{resolution}.npz"
-            seed_path = os.path.join(seed_dir, seed_name)
-            B_field_CGS = np.load(seed_path)['B_field']
-            B_field = B_field_CGS*M_C_cm
+    )as overall:
+        overall.set_postfix_str("estimating...")
+        for done, (M_C_grams, a_star_C) in enumerate(overall, start=1):
+            M_C_cm = M_C_grams * (G / c**2)                                
+            out_path = amp_path(M_C_grams, a_star_C)                        
+            B_field_CGS = np.load(seed_path(M_C_grams, a_star_C))["B_field"]  
+            B_field = B_field_CGS * M_C_cm
 
             # Defining the properties for the PBH in CGS units.
             a_C_cm = a_star_C*M_C_cm
@@ -186,10 +200,10 @@ if __name__ == "__main__":
             theta_physc = np.linspace(0.1, np.pi - 0.1, resolution)
             
                     
-            # Code spatial coords to keep things relative to one another and normalized.
+            # Code spatial coords to keep things relative to one another, normalized, and prevent floating-point overflow/underflow.
             r_code = r_physc / M_C_cm
 
-            # Combining into a 3D grid
+            # Combining into a 2D axisymmetric grid
             r3D_code, theta3D_phys = np.meshgrid(r_code, theta_physc, indexing="ij")
             r3D_phys, theta3D_phys = np.meshgrid(r_physc, theta_physc, indexing="ij")
 
@@ -197,17 +211,15 @@ if __name__ == "__main__":
 
             B_phi = B_field[2]
             
-            # Rerunning the Kerr Metric and Fishhbone-Moncrief equations for the physical coordinates and properties of the PBH and the surrounding environment.
+            # Rerunning the Kerr Metric and Fishbone-Moncrief equations for the physical coordinates and properties of the PBH and the surrounding environment.
             delta = calculate_delta(r3D_phys, M_C_cm, a_C_cm)
             sigma = calculate_sigma(r3D_phys, M_C_cm, a_C_cm, theta3D_phys)
             A = calculate_A(r3D_phys, M_C_cm, a_C_cm, theta3D_phys, delta)
             g_tt = calculate_g_tt(M_C_cm, r3D_phys, sigma)
-            g_rr = calculate_g_rr(sigma, delta)
-            g_thetatheta = calculate_g_thetatheta(sigma)
             g_phiphi = calculate_g_phiphi(r3D_phys, a_C_cm, M_C_cm, theta3D_phys, sigma)
             g_tphi = calculate_g_tphi(M_C_cm, a_C_cm, r3D_phys, theta3D_phys, sigma)
 
-            # G = c = M = 1 units of functions, to keep things normalized and within python's integer limit.
+            # G = c = M = 1 units of functions, to keep things normalized.
             delta_code = calculate_delta(r3D_code, 1, a_star_C)
             sigma_code = calculate_sigma(r3D_code, 1, a_star_C, theta3D_phys)
             A_code = calculate_A(r3D_code, 1, a_star_C, theta3D_phys, delta_code)
@@ -234,16 +246,14 @@ if __name__ == "__main__":
             # Running the Biermann battery functions
             beta_phi = calculate_beta_phi(a_C_cm, M_C_cm, r3D_phys, A)
             alpha_g = calculate_alpha_g(sigma, A, delta)
-            omega = calculate_omega(beta_phi)
             Omega_Biermann = calculate_Omega_Biermann(g_tphi, l_phys, g_tt, g_phiphi)
             v_phi = calculate_v_phi(Omega_Biermann, beta_phi, alpha_g, g_phiphi)
             v_phi = np.clip(v_phi, -0.999, 0.999)
             gamma = calculate_gamma(v_phi)
 
-            alpha_g_code = calculate_alpha_g(sigma_code, A_code, delta_code)
+            alpha_g = calculate_alpha_g(sigma_code, A_code, delta_code)
             beta_phi_code = calculate_beta_phi(a_star_C, 1.0, r3D_code, A_code)
             omega_code = calculate_omega(beta_phi_code)
-            alpha_g = alpha_g_code
             omega = omega_code
 
             
@@ -423,8 +433,9 @@ if __name__ == "__main__":
             w_b = []
 
             for step in range(warmup_iterations):
-                if step % 500 == 0:
-                    wait_if_paused()
+                if step % 200 == 0:
+                    paused_total += wait_if_paused()
+
                 Psi, T, B_field = step_dynamo(Psi, T, B_field)
 
                 if step % 50 == 0:
@@ -463,9 +474,17 @@ if __name__ == "__main__":
 
 
             # Time loop for the actual mechanism- uses above variables to calculate mag field for each step. tqdm added for progress bar.
-            for step in tqdm(range(iterations), desc=f"M={float(M_C_grams):.5e}g, a*={a_star_C: .4f}", leave = False, ncols=100, mininterval=0.5):
-                if step % 500 == 0:
-                    wait_if_paused()
+            for step in tqdm(                  
+                        range(iterations),
+                        desc=f"M={float(M_C_grams):.2e}g a*={a_star_C:.3f}",
+                        leave=False,
+                        position = 1,
+                        dynamic_ncols=True,
+                        mininterval=0.5,
+                        ascii=True,):
+                
+                if step % 200 == 0:
+                    paused_total += wait_if_paused()
 
                 Psi, T, B_field = step_dynamo(Psi, T, B_field)
 
@@ -490,12 +509,15 @@ if __name__ == "__main__":
 
 
 
-            # Creating a folder for the results
+            # Converting back to CGS and saving.
             B_field_final_CGS = B_field/M_C_cm
             B_max_history_CGS = np.array(B_max_history)/M_C_cm
 
             
-            np.savez(MRI_full_path,
+            if not np.all(np.isfinite(B_field)):
+                raise FloatingPointError(f"Non-finite B_field at M={M_C_grams:.2e} g, a*={a_star_C:.3f}")
+            
+            save_npz_atomic(out_path,
                     B_max_history = B_max_history_CGS,
                     B_field = B_field_final_CGS,
                     M_C_grams = M_C_grams,
@@ -514,3 +536,12 @@ if __name__ == "__main__":
                     H_signed_mean = H_signed_mean,
                     H_std = H_std
             )
+            elapsed = time.perf_counter() - t_start - paused_total               
+            est_total = (elapsed / done) * len(todo)                       
+            est_left = est_total - elapsed                                  
+            eta_clock = time.strftime("%I:%M %p", time.localtime(time.time() + est_left))
+
+            overall.set_postfix_str(
+                f"~{fmt_elapsed(est_total)} total | ~{fmt_elapsed(est_left)} left | ETA {eta_clock}",
+                refresh=False,
+            )                                                                                                

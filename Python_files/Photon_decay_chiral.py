@@ -1,95 +1,142 @@
-import numpy as np
+import csv
 import glob
 import os
-from Paths import MRI_DYNAMO_DIR
+import numpy as np
 from Params import (
-    M1D,
-    a_star,
-    iterations,    
-    resolution,
-    h_bar,      
+    h_bar,
     C_anomaly,
-    G,
     c,
     C_sph,
     alpha_Y,
     entropy_dilution,
     cosmic_plasma_state,
     eps_CP,
-    
+    target_Beta,
+    top_n
+)
+from utils import (
+    get_amp_dir
 )
 
-overall_path = str(MRI_DYNAMO_DIR)
-folder_name = f"Amp_{M1D[0] :.1e}_{M1D[-1] :.1e}_{len(M1D)}_{a_star[0] :.2f}_{a_star[-1] :.2f}_{len(a_star)}_{iterations}_{resolution}"
-file_dir = os.path.join(overall_path, folder_name)
-file_format = os.path.join(file_dir, "*.npz")
-file_name = glob.glob(file_format)
+# finding .npz files
 
-if not file_name:
-    raise FileNotFoundError(
-        f"No MRI output files were found in '{file_dir}'. Run MRI_amplification.py first."
-    )
+file_dir = get_amp_dir()
+file_names = sorted(glob.glob(os.path.join(file_dir, "Amp_*.npz")))
 
-target_Beta = 6e-10
-min_difference = float('inf')
-best_M = None
-best_a_star = None
-best_Beta = None
-best_req_fPBH = None
-best_req_eps_fPBH = None
+if not file_names:
+    raise FileNotFoundError(f"No MRI output files found in {file_dir}.")
 
-for file in file_name:
-    data = np.load(file)
+results = []
 
-    # Extracting data from the B_field file to allow for postprocessing calculations.
-    B_field = data['B_field']
-    B_phi = B_field[2]
-    M_C_grams = data['M_C_grams']
-    M_C_cm = M_C_grams*(G/c**2)
-    a_star_C = data['a_star_C']
-    e_T = data['e_T']
-    e_n = data['e_n']
-    r_physc = data['r_physc']
-    theta_physc = data['theta_physc']
-    Psi_phys = data['Psi_phys']
-    omega_tilde = data['omega_tilde']
-    sigma_phys = data['sigma_phys']
-    H_signed_mean = float(data["H_signed_mean"])
-    H_std = float(data["H_std"])
+for file in file_names:
+    with np.load(file) as data:
+        M_C_grams = float(data["M_C_grams"])
+        a_star_C = float(data["a_star_C"])
+        H_signed_mean = float(data["H_signed_mean"])
+        H_std = float(data["H_std"])
 
-
-    # 2D axisymmetric volume weights
-    dr = r_physc[1] - r_physc[0]
-    dtheta = theta_physc[1] - theta_physc[0]
-
-    # Integrating total chiral leptons using conservation law L == n_5 + (C_anomaly*alpha/pi)*helicity constant = 0 (with total volume V cancelled out) sum and convert from Gaussian CGS to Heaviside Lorentz.
-    dN_L = ((C_anomaly*alpha_Y)/(4.0*np.pi**2*h_bar*c))*abs(H_signed_mean)
-    dN_L_std = ((C_anomaly*alpha_Y)/(4.0*np.pi**2*h_bar*c))*H_std
+    # Convert Gaussian CGS helicity to Heaviside-Lorentz chiral lepton yield
+    dN_L = ((C_anomaly * alpha_Y) / (4.0 * np.pi**2 * h_bar * c)) * abs(H_signed_mean)
+    dN_L_std = ((C_anomaly * alpha_Y) / (4.0 * np.pi**2 * h_bar * c)) * H_std
 
     cosmo = cosmic_plasma_state(M_C_grams)
+    n_PBH = float(cosmo["n_PBH_op"])
+    n_gamma = float(cosmo["n_gamma_op"])
 
-    # Scalar photon density n_gamma and cosmic PBH density n_PBH
-    n_PBH = cosmo["n_PBH_op"]
-    n_gamma = cosmo["n_gamma_op"]
+    Beta = float((C_sph * (dN_L * n_PBH) / n_gamma) / entropy_dilution)
+    Beta_std = float((C_sph * (dN_L_std * n_PBH) / n_gamma) / entropy_dilution)
 
-    # Final Baryon-to-Photon Ratio!
-    Beta = (C_sph*(dN_L*n_PBH)/n_gamma)/entropy_dilution
-    Beta_std = (C_sph*(dN_L_std*n_PBH)/n_gamma)/entropy_dilution
+    diff = abs(Beta - target_Beta) if Beta > 0 else float("inf")
+    pct_err = 100.0 * (Beta - target_Beta) / target_Beta
+    req_fPBH = (target_Beta / Beta) if Beta > 0 else float("inf")
+    req_eps_fPBH = (eps_CP * req_fPBH) if Beta > 0 else float("inf")
 
-   
+    results.append({
+        "diff": diff,
+        "M_g": M_C_grams,
+        "a_star": a_star_C,
+        "Beta": Beta,
+        "Beta_std": Beta_std,
+        "pct_err": pct_err,
+        "req_fPBH": req_fPBH,
+        "req_eps_fPBH": req_eps_fPBH,
+        "dN_L": float(dN_L),
+        "H_signed_mean": H_signed_mean,
+        "H_std": H_std,
+    })
 
-    diff = abs(Beta - target_Beta)
-    if diff < min_difference and Beta > 0:
-        min_difference = diff
-        best_M = float(M_C_grams)
-        best_a_star = float(a_star_C)
-        best_Beta = float(Beta)
-        best_req_fPBH = target_Beta / max(Beta, 1e-300)
-        best_req_eps_fPBH = eps_CP*best_req_fPBH
+# Rank every combination by closeness to target_Beta
+ranked = sorted(results, key=lambda r: r["diff"])
+for rank, row in enumerate(ranked, start=1):
+    row["rank"] = rank
 
+# Export full grid sorted cleanly by Mass then Spin
+csv_rows = sorted(results, key=lambda r: (r["M_g"], r["a_star"]))
+csv_path = os.path.join(file_dir, "baryogenesis_results.csv")
+fieldnames = [
+    "Mass_g",
+    "Spin_a_star",
+    "Beta",
+    "Beta_std",
+    "Percent_Error",
+    "Req_f_PBH",
+    "Req_eps_CP_f_PBH",
+    "dN_L",
+    "H_signed_mean",
+    "H_std",
+    "Rank_Closest_to_Target",
+    "DM_viable"
+]
 
-print(f"""The closest mass and spin combintation out of the tested masses and spins to the current asymmetry ratio is {best_M :.5e} grams with a spin value of {best_a_star}. 
-It had a Beta value of {best_Beta :.5e}.
-The required dark-matter fraction of PBHs needed to match today's observation of baryon asymmetry (6e-10) is {best_req_fPBH}.
-A parameter-independent constraint on eps_CP and fPBH(the CP violation parameter) is {best_req_eps_fPBH}.
-""" )
+with open(csv_path, "w", newline="", encoding="utf-8") as f:
+    writer = csv.writer(f)
+    writer.writerow(fieldnames)
+    for r in csv_rows:
+        writer.writerow([
+            f"{r['M_g']:.6e}",
+            f"{r['a_star']:.6f}",
+            f"{r['Beta']:.6e}",
+            f"{r['Beta_std']:.6e}",
+            f"{r['pct_err']:+.4f}",
+            f"{r['req_fPBH']:.6e}",
+            f"{r['req_eps_fPBH']:.6e}",
+            f"{r['dN_L']:.6e}",
+            f"{r['H_signed_mean']:.6e}",
+            f"{r['H_std']:.6e}",
+            r["rank"],
+            r["req_fPBH"] <= 1.0,
+        ])
+
+# Print Top N closest combinations to terminal
+valid_ranked = [r for r in ranked if r["Beta"] > 0]
+print(f"\nTop {min(top_n, len(valid_ranked))} (M, a*) combinations closest to target Beta = {target_Beta:.1e}:\n")
+print(f"{'Rank':<5} {'Mass M (g)':<13} {'Spin a*':<9} {'Beta +/- Std':<24} {'Err (%)':<10} {'Req f_PBH':<11} {'eps_CP*f_PBH'}")
+print("-" * 88)
+for r in valid_ranked[:top_n]:
+    beta_str = f"{r['Beta']:.3e} +/- {r['Beta_std']:.2e}"
+    print(
+        f"{r['rank']:<5} {r['M_g']:<13.4e} {r['a_star']:<9.4f} {beta_str:<24} "
+        f"{r['pct_err']:+8.2f}%  {r['req_fPBH']:<11.4f} {r['req_eps_fPBH']:.4e}"
+    )
+
+if valid_ranked:
+    best = valid_ranked[0]
+    print(
+        f"\nBest fit: M = {best['M_g']:.5e} g, a* = {best['a_star']:.4f}, "
+        f"Beta = {best['Beta']:.5e} +/- {best['Beta_std']:.2e} "
+        f"(f_PBH = {best['req_fPBH']:.4f}, eps_CP*f_PBH = {best['req_eps_fPBH']:.4e})"
+    )
+
+dm_viable = [r for r in valid_ranked if r["req_fPBH"] <= 1.0]
+if dm_viable:
+    min_m_row = min(dm_viable, key=lambda r: r["M_g"])
+    min_f_row = min(dm_viable, key=lambda r: r["req_fPBH"])
+    print(
+        f"Dark-matter viable (f_PBH <= 1): {len(dm_viable)}/{len(valid_ranked)} combos -- "
+        f"Min viable mass = {min_m_row['M_g']:.3e} g (a* = {min_m_row['a_star']:.2f}) -- "
+        f"Lowest required f_PBH = {min_f_row['req_fPBH']:.4f} at M = {min_f_row['M_g']:.3e} g"
+    )
+else:
+    print("Dark-matter viable (f_PBH <= 1): None in this grid (all points require f_PBH > 1).")
+
+print(f"Saved full asymmetry table ({len(csv_rows)} rows) to:\n  {csv_path}\n")

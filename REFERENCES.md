@@ -13,7 +13,7 @@
 11. Davidson, S., Nardi, E., & Nir, Y. (2008). Leptogenesis. Physics Reports, 466(4-5), 105-177. https://doi.org/10.1016/j.physrep.2008.06.002
 12. Dolgov, A. D., & Pozdnyakov, N. A. (2021). Asymmetric baryon capture by primordial black holes and baryon asymmetry of the Universe. Physical Review D, 104(8). https://doi.org/10.1103/PhysRevD.104.083524
 13. Fishbone, L. G., & Moncrief, V. (1976). Relativistic fluid disks in orbit around Kerr black holes. Astrophysical Journal, 207, 962-976. https://doi.org/10.1086/154565
-14. Gammie, C. F., McKinney, J. C., & Tóth, G. (2003). HARM: a numerical scheme for general relativistic magnetohydrodynamics. The Astrophysical Journal, 589(1), 444-457. https://doi.org/10.1086/154565
+14. Gammie, C. F., McKinney, J. C., & Tóth, G. (2003). HARM: a numerical scheme for general relativistic magnetohydrodynamics. The Astrophysical Journal, 589(1), 444-457. https://doi.org/10.1086/374594
 15. Kawasaki, M., & Murai, K. (2022). Lepton asymmetric universe. Journal of Cosmology and Astroparticle Physics, 2022(08), 041-041. https://doi.org/10.1088/1475-7516/2022/08/041
 16. Khanna, R. (1998). Generation of magnetic fields by a gravitomagnetic plasma battery. Monthly Notices of the Royal Astronomical Society, 295(1), L6-L10. https://doi.org/10.48550/arXiv.astro-ph/9803240
 17. Kuznetsov, A. V., Mikheev, N. V., & Vassilevskaya, L. A. (1997). Photon decay gamma->nu anti-nu in an external magnetic field. arXiv preprint hep-ph/9712289. https://doi.org/10.1016/S0370-2693(98)00170-1
