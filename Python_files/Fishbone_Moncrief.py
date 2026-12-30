@@ -56,16 +56,6 @@ def calculate_h_density(h, n_rel, K):
     return h_density
 
 
-def calculate_e_n(h_density, m_p):
-    e_n = h_density/m_p
-    return e_n
-
-
-def calculate_e_p(h, h_density, T_r, c):
-    e_p = ((h-1.0)*h_density*c**2)/(4.0*(1.0 + T_r))
-    return e_p
-
-
 def calculate_e_T(e_n_safe, e_p, k_B):
     e_T = e_p/(e_n_safe*k_B)
     return e_T

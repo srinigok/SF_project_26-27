@@ -31,6 +31,7 @@ a_star = np.linspace(0.001, 0.999, num=35) # angular momentum of PBH - 1D array 
 
 resolution = 40 # number of grid points in each dimension.
 
+# function computing the different iteration counts required for the parts of the simulation based off of the chosen resolution. No modification required.
 def find_iterations(resolution):
     base_iter, base_bier, base_warm = 10000, 500, 4000
     linear_scaling = (resolution - 1) / 24
@@ -53,13 +54,12 @@ iterations, biermann_iterations, warmup_iterations = find_iterations(resolution)
 
 #--------------------------------------------------------------------------------------------------------------------------------------------------------------
 # CONSTANTS
-n_rel = 3.0                   # The polytropic index of the assumed pure hydrogen-ion plasma, which can be used to relate the enthalpy to the electron density and pressure gradients.
+n_rel = 3.0                   # The polytropic index of the ultrarelativistic fluid.
 K = 1.0                       # the polytropic constant, which is a constant of proportionality in the polytropic equation of state, relating to the inflow potential of matter.
-m_p = 1.67262192e-24          # the mass of a proton in grams, which is used to convert the general density of the enthalpy to the electron density in the assumed pure hydrogen-ion plasma.
 e = 4.803e-10                 # elementary charge in statcoulombs.
 G = 6.674e-8                  # gravitational constant.
 c = 2.9979e10                 # speed of light.
-Z = 1.0                       # the ion charge number. Since hydrogen-ion plasma is being used, this is 1.
+Z = 1.0                       # an effective unit charge number for the relativistic early-universe plasma approximation.
 k_B = 1.3806e-16              # Boltzmann's constant
 alpha_visc = 0.2              # viscosity parameter of the standard disc.
 h_in = 0.5                    # height of the disc.
@@ -74,7 +74,7 @@ time_step_correction = 0.05   # CFL Courant factor to keep explicit time-steppin
 target_Beta = 6e-10           # the target baryon to photon ratio observed today.
 g_star = 106.75
 entropy_dilution = 27.3       # photon heating dilution factor - ratio of g_star s(T_op)/g_star s(T_0) 
-GeV_to_erg = 1.602176634e-3
+GeV_to_erg = 1.602176634e-3   
 t_op_mult = 500.0             # ratio t_op/t_form. Sets when the dynamo finishes operating.
 eps_CP = 0.05                 # parametrized parity/CP violating bias in the dynamo alpha effect (CP violation artificially generated)
 

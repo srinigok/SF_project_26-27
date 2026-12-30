@@ -4,7 +4,7 @@ import numpy as np
  
 
 def calculate_Z_1(a_star_3D):
-    Z_1 = 1 + (1 - (a_star_3D**2))**(1/3) * ((1 + a_star_3D)**(1/3) + (1 - a_star_3D)**(1/3))
+    Z_1 = 1 + (1 - (a_star_3D**2))**(1/3)*((1 + a_star_3D)**(1/3) + (1 - a_star_3D)**(1/3))
     return Z_1
 
 def calculate_Z_2(a_star_3D, Z_1):
@@ -12,7 +12,7 @@ def calculate_Z_2(a_star_3D, Z_1):
     return Z_2
 
 def calculate_r_isco(M3D, Z_1, Z_2):
-    r_isco = M3D * (3 + Z_2 - np.sqrt((3 - Z_1)*(3 + Z_1 + 2*Z_2)))
+    r_isco = M3D*(3 + Z_2 - np.sqrt((3 - Z_1)*(3 + Z_1 + 2*Z_2)))
     return r_isco
 
 def calculate_delta(r, M3D, a_phys_3D):

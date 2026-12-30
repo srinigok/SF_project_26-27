@@ -20,7 +20,6 @@ pause
 *.npy
 *.h5
 
-# Allow committed exports only in visualizations folder
 !visualizations/
 !visualizations/**/*.png
 !visualizations/**/*.pdf

@@ -166,7 +166,7 @@ if __name__ == "__main__":
         sys.exit(0)
     t_start = time.perf_counter()
     paused_total = 0.0
-    with tqdm(
+    with tqdm (
         todo,
         desc = "Dynamo calculations",
         dynamic_ncols = True,
@@ -174,13 +174,13 @@ if __name__ == "__main__":
         position = 0,
         bar_format = "{desc}: {percentage:3.0f}%|{bar}| {n_fmt}/{total_fmt} [{elapsed} / {postfix}]"
 
-    )as overall:
+    ) as overall:
         overall.set_postfix_str("estimating...")
         for done, (M_C_grams, a_star_C) in enumerate(overall, start=1):
-            M_C_cm = M_C_grams * (G / c**2)                                
+            M_C_cm = M_C_grams*(G / c**2)                                
             out_path = amp_path(M_C_grams, a_star_C)                        
             B_field_CGS = np.load(seed_path(M_C_grams, a_star_C))["B_field"]  
-            B_field = B_field_CGS * M_C_cm
+            B_field = B_field_CGS*M_C_cm
 
             # Defining the properties for the PBH in CGS units.
             a_C_cm = a_star_C*M_C_cm
@@ -537,7 +537,7 @@ if __name__ == "__main__":
                     H_std = H_std
             )
             elapsed = time.perf_counter() - t_start - paused_total               
-            est_total = (elapsed / done) * len(todo)                       
+            est_total = (elapsed / done)*len(todo)                       
             est_left = est_total - elapsed                                  
             eta_clock = time.strftime("%I:%M %p", time.localtime(time.time() + est_left))
 
